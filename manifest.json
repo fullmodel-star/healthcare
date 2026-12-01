@@ -8,8 +8,8 @@
   "display": "standalone",
   "orientation": "portrait",
   "dir": "ltr",
-  "background_color": "#F5F4F0",
-  "theme_color": "#141E2B",
+  "background_color": "#FBF5EC",
+  "theme_color": "#FBF5EC",
   "lang": "zh-TW",
   "categories": ["health", "fitness", "lifestyle"],
   "icons": [

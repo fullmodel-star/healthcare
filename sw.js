@@ -47,7 +47,7 @@
   });
 })();
 /* RL_FRESH_END */
-const CACHE='health-app-v33'; // 2026-12-01：網址列色改成與頁首一致
+const CACHE='health-app-v34'; // 2026-12-01：manifest 網址列色／啟動底色對齊頁首
 const ASSETS=[
   './',
   './index.html',

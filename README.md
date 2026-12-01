@@ -1,5 +1,9 @@
 # 健康管理 App
 
+## 2026-12-01（二）manifest 網址列色／啟動底色對齊頁首
+- manifest.json：theme_color `#141E2B`→`#FBF5EC`、background_color `#F5F4F0`→`#FBF5EC`。依據：線上實測頁首 `header.rl-appbar` 與 body 淺色皆 rgb(251,245,236)，深色 rgb(26,19,17)。
+- sw：health-app-v33→v34。與家族其他支同一次部署（見母資料夾 更新記錄.md）。
+
 ## 2026-12-01 網址列色改成與頁首一致
 - `<meta name="theme-color">` 淺色由 `#0C6D56` 改為 `#FBF5EC`（加 `media="(prefers-color-scheme: light)"`），深色維持 `#1A1311`；與同家族血壓日記、喝水提醒相同。
 - 量色依據：headless Chrome 390 寬實量頁首 `header.rl-appbar` 背景，淺色 rgb(251,245,236)＝#FBF5EC、深色 rgb(26,19,17)＝#1A1311。程式裡沒有用 JS 動態改 theme-color。
