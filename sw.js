@@ -47,7 +47,7 @@
   });
 })();
 /* RL_FRESH_END */
-const CACHE='health-app-v32'; // 2026-11-28：安裝圖示換 v5 光影署名版
+const CACHE='health-app-v33'; // 2026-12-01：網址列色改成與頁首一致
 const ASSETS=[
   './',
   './index.html',

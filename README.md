@@ -1,5 +1,11 @@
 # 健康管理 App
 
+## 2026-12-01 網址列色改成與頁首一致
+- `<meta name="theme-color">` 淺色由 `#0C6D56` 改為 `#FBF5EC`（加 `media="(prefers-color-scheme: light)"`），深色維持 `#1A1311`；與同家族血壓日記、喝水提醒相同。
+- 量色依據：headless Chrome 390 寬實量頁首 `header.rl-appbar` 背景，淺色 rgb(251,245,236)＝#FBF5EC、深色 rgb(26,19,17)＝#1A1311。程式裡沒有用 JS 動態改 theme-color。
+- 淺色那行補上 media：原本第一行沒有 media，瀏覽器取「第一個符合」的 meta，深色模式也會用到淺色那行。
+- sw：health-app-v32→v33。部署：`build.ps1 -NoOpen -Only hub,healthcare,healthkids,healthfem` → `npx wrangler deploy`。
+
 ## 2026-10-20 文字量調整第二波：頁尾免責收合（**未部署**）
 - 依 05_品牌資源/01_品牌規範/05_App套用範本/App文字分層規則.md 規則 B：頁尾免責改成一行「⚠ 使用前須知 ›」（原生 `<details class="disc-fold">`，可鍵盤開合、字級 13px 不變、深淺色都可讀），全文仍在 DOM；© 與署名照常直接顯示。家族選單頁尾（共用 core.js）同樣收合。樣式在共用 core.css。
 - 「資料」頁「隱私與雲端 AI」的「資料會送到哪裡？」四行說明 → 一行「資料會送到哪裡？預設只存這台裝置 ⓘ」（`<details id="privacy-fold">`，點開看原四行全文）。CSS 照抄 core.css 的 .disc-fold／.info-fold（01 不載 core.css）。
