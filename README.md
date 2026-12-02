@@ -1,5 +1,8 @@
 # 健康管理 App
 
+## 2026-12-02 分享卡換放大版母版（?v=20261202）
+- 2026-12-02 分享卡換放大版母版（?v=20261202）：og 圖由主工作階段用共用母版重產（名稱、副標字放大），og:image／twitter:image 的 ?v= 改 20261202。sw 沒改版號，靠 build.ps1 戳記跳更新。部署見母資料夾 更新記錄.md。
+
 ## 2026-12-01（二）manifest 網址列色／啟動底色對齊頁首
 - manifest.json：theme_color `#141E2B`→`#FBF5EC`、background_color `#F5F4F0`→`#FBF5EC`。依據：線上實測頁首 `header.rl-appbar` 與 body 淺色皆 rgb(251,245,236)，深色 rgb(26,19,17)。
 - sw：health-app-v33→v34。與家族其他支同一次部署（見母資料夾 更新記錄.md）。
