@@ -47,10 +47,10 @@
   });
 })();
 /* RL_FRESH_END */
-const CACHE='health-app-v34'; // 2026-12-01：manifest 網址列色／啟動底色對齊頁首
+const CACHE='health-app-v35'; // 2026-12-12：開場畫面（D 專屬插畫版，每次開啟都出現；splash-art.webp 預先快取）。上一版： 2026-12-01：manifest 網址列色／啟動底色對齊頁首
 const ASSETS=[
   './',
-  './index.html',
+  './index.html','./splash-art.webp',
   './core.js',
   './food-db.js?v=4',
   './manifest.json',
