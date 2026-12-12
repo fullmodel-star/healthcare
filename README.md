@@ -1,5 +1,8 @@
 # 健康管理 App
 
+## 2026-12-13 圖示換新（署名放大、主圖大小統一）
+- 換 10 個圖示檔：apple-touch-icon、icon-1024／192／512、icon-maskable-192／512（PNG）＋icon.svg、favicon.svg、icon-maskable.svg（內嵌 PNG），來源＝正式檔 `02_安裝icon_其他家族` 新版；分享卡 og 重產並改 `?v=20261213`；sw `health-app-v35`→`health-app-v36`。只動圖示相關檔。部署見母資料夾 更新記錄.md（Worker `fd4c371c`）。
+
 ## 2026-12-12 開場畫面（D 專屬插畫版，每次開啟都出現）
 - 新增開場：GPT 插圖 `splash-art.webp`（晨光窗邊健康早餐）＋圓角題字卡「健康管理」（字型用本支 `vendor/hf-round.woff2`，每字已確認在子集內）；約 1.5 秒自動收、點一下或按鍵即跳過；深色跟系統或手動切換（hcTheme）。母版設定 `04_管理工具\08_開場畫面母版\configs\201.json`、樣式 `d\201.css`，改題字請改母版再跑 `inject.py 201 <本資料夾>`，不要手改 index.html 兩個 RL_SPLASH 區塊。
 - sw 升 `health-app-v35`，預先快取加 `./splash-art.webp`（build.ps1 白名單已加）。部署見母資料夾 更新記錄.md。
