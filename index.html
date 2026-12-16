@@ -1102,8 +1102,8 @@ window.RL_SPLASH = {"app":"201","variant":"D","name":"健康管理","bg":"#FBF5E
   <div class="card">
     <div class="card-title"><i class="ti ti-droplet"></i>每日習慣目標</div>
     <div class="field-row two">
-      <div class="field"><label for="p1-water-goal">飲水目標 (ml)</label><input type="number" id="p1-water-goal" value="2000" min="500" max="5000" step="100" oninput="saveState()"><div class="hint">建議體重 ×30–35 ml</div></div>
-      <div class="field"><label for="p1-sleep-goal">睡眠目標 (hr)</label><input type="number" id="p1-sleep-goal" value="7.5" min="4" max="12" step="0.5" oninput="saveState()"><div class="hint">成人建議 7–9 小時</div></div>
+      <div class="field"><label for="p1-water-goal">飲水目標 (ml)</label><input type="number" id="p1-water-goal" value="2000" min="500" max="5000" step="100" oninput="p1SaveHabit()" onchange="p1SaveHabit(true)"><div class="hint">建議體重 ×30–35 ml</div></div>
+      <div class="field"><label for="p1-sleep-goal">睡眠目標 (hr)</label><input type="number" id="p1-sleep-goal" value="7.5" min="4" max="12" step="0.5" oninput="p1SaveHabit()" onchange="p1SaveHabit(true)"><div class="hint">成人建議 7–9 小時</div></div>
     </div>
     <div class="field" style="margin-bottom:0"><label for="p1-protein">蛋白質目標 (每公斤體重 g)</label><input type="number" id="p1-protein" value="1.8" min="0.8" max="3" step="0.1" oninput="p1SaveProtein()"><div class="hint">一般 1.2–1.6、增肌/減脂 1.6–2.2、運動員可到 2.4。飲食頁目標蛋白質依此計算。</div></div>
   </div>
@@ -1173,7 +1173,7 @@ window.RL_SPLASH = {"app":"201","variant":"D","name":"健康管理","bg":"#FBF5E
     <div class="field">
       <label for="api-key-input">API Key（輸入後餐盤掃描與 AI 建議即時生效）</label>
       <div style="display:flex;gap:7px">
-        <input type="password" id="api-key-input" placeholder="AIzaSy..." style="flex:1;font-family:monospace">
+        <input type="password" id="api-key-input" placeholder="貼上金鑰（AQ. 或 AIza 開頭）" style="flex:1;font-family:monospace">
         <button class="btn btn-primary" onclick="saveApiKey()" style="padding:0 14px;flex-shrink:0"><i class="ti ti-check"></i>儲存</button>
       </div>
       <div class="hint" style="margin-top:4px">至 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--blue)">Google AI Studio</a> 免費取得。Key 僅儲存於本機 localStorage。<strong>請勿在公用電腦使用。</strong>不填也能用搜尋／手動記錄。</div>
@@ -1289,7 +1289,7 @@ window.RL_SPLASH = {"app":"201","variant":"D","name":"健康管理","bg":"#FBF5E
       </div>
       <div style="font-size:15px;color:var(--text3);padding:6px 0;display:flex;align-items:center;gap:6px;border-top:0.5px solid var(--border);margin-top:4px">
         <span style="padding:1px 7px;border-radius:20px;background:#E1F5EE;color:#085041">衛福部食藥署</span>
-        <span style="color:var(--text3)">2,261 筆台灣食品（2026/4 更新）</span>
+        <span style="color:var(--text3)">2,176 筆（2026/4 更新）＋常見料理估算 85 筆</span>
       </div>
     </div>
 
@@ -1505,8 +1505,8 @@ window.RL_SPLASH = {"app":"201","variant":"D","name":"健康管理","bg":"#FBF5E
         <button class="q-btn" id="p5-q1" onclick="p5SetQ(1)"><i class="ti ti-mood-sad"></i>很差</button>
         <button class="q-btn" id="p5-q2" onclick="p5SetQ(2)"><i class="ti ti-mood-confuzed"></i>差</button>
         <button class="q-btn" id="p5-q3" onclick="p5SetQ(3)"><i class="ti ti-mood-neutral"></i>普通</button>
-        <button class="q-btn" id="p5-q4" onclick="p5SetQ(4)"><i class="ti ti-mood-smile"></i>好</button>
-        <button class="q-btn on" id="p5-q5" onclick="p5SetQ(5)"><i class="ti ti-mood-happy"></i>很好</button>
+        <button class="q-btn on" id="p5-q4" onclick="p5SetQ(4)"><i class="ti ti-mood-smile"></i>好</button>
+        <button class="q-btn" id="p5-q5" onclick="p5SetQ(5)"><i class="ti ti-mood-happy"></i>很好</button>
       </div>
       <div class="field" style="margin-bottom:10px"><label for="p5-sleep-note">備註（選填）</label><input type="text" id="p5-sleep-note" placeholder="例：多夢、睡前滑手機..."></div>
       <button class="btn btn-primary btn-block" onclick="p5LogSleep()" style="background:var(--blue)"><i class="ti ti-plus"></i>儲存睡眠記錄</button>
@@ -1592,7 +1592,7 @@ window.RL_SPLASH = {"app":"201","variant":"D","name":"健康管理","bg":"#FBF5E
     <div id="p6-score-info" style="display:none;font-size:15px;padding:10px 12px;background:var(--surface);border-radius:var(--radius-sm);line-height:1.7">
       <div style="font-weight:600;margin-bottom:4px;color:var(--text)">分數權重</div>
       <div>飲食 <strong>25%</strong> · 運動 <strong>20%</strong> · 睡眠 <strong>20%</strong> · 飲水 <strong>15%</strong> · 體重 <strong>10%</strong> · 活動量 <strong>10%</strong></div>
-      <div style="font-size:15px;color:var(--text2);margin-top:6px">飲食看當日 kcal/TDEE 比；運動看消耗（≥400 kcal 滿分）；睡眠看時長對目標；飲水看達標 %；體重看 BMI 是否在 18.5–24；活動量看本週運動天數。</div>
+      <div style="font-size:15px;color:var(--text2);margin-top:6px">飲食看當日 kcal/TDEE 比（太少或超過目標 5% 以上都會扣分）；運動看消耗（≥400 kcal 滿分）；睡眠看時長對目標；飲水看達標 %；體重看 BMI 是否在 18.5–24；活動量看本週運動天數。</div>
     </div>
     <style>#p6-score-info.show{display:block!important}</style>
     <button type="button" class="hf-go" onclick="p6GoLog('p2')"><img src="vendor/fluent-3d/salad.png" alt="" width="32" height="32">記一筆飲食</button>
@@ -1651,7 +1651,7 @@ window.RL_SPLASH = {"app":"201","variant":"D","name":"健康管理","bg":"#FBF5E
     <div style="font-size:15px;color:var(--text3);margin:8px 0 4px;display:flex;align-items:center;gap:4px"><i class="ti ti-chart-line" style="font-size:15px"></i>每日淨熱量（柱）vs 體重（線）</div>
     <div class="chart-wrap" id="p6-chart-wrap"><canvas id="p6-chart" role="img" aria-label="近7日熱量收支圖"></canvas></div>
     <div id="p6-chart-note" style="display:none;font-size:15px;color:var(--text3);text-align:center;margin-top:4px">本週還沒有體重紀錄，記下後會畫出體重線。<div style="display:flex;justify-content:center;margin-top:8px"><button type="button" class="btn btn-outline" onclick="p6GoLog('p3')"><i class="ti ti-scale"></i>記一筆體重</button></div></div>
-    <div id="p6-chart-empty" class="empty" style="display:none"><i class="ti ti-chart-bar"></i><div class="empty-t">本週還沒有飲食、運動或體重紀錄</div>記下吃了什麼、做了什麼運動或今天的體重，這裡會畫出每天的熱量收支與體重變化。<div class="empty-acts"><button type="button" class="btn btn-green" onclick="p6GoLog('p2')"><i class="ti ti-salad"></i>記一筆飲食</button><button type="button" class="btn btn-outline" onclick="p6GoLog('p3')"><i class="ti ti-scale"></i>記一筆體重</button></div></div>
+    <div id="p6-chart-empty" class="empty" style="display:none"><i class="ti ti-chart-bar"></i><div class="empty-t">本週還沒有飲食或體重紀錄</div>記下吃了什麼或今天的體重，這裡會畫出每天的熱量收支與體重變化。<div class="empty-acts"><button type="button" class="btn btn-green" onclick="p6GoLog('p2')"><i class="ti ti-salad"></i>記一筆飲食</button><button type="button" class="btn btn-outline" onclick="p6GoLog('p3')"><i class="ti ti-scale"></i>記一筆體重</button></div></div>
   </div>
 
   <div class="card">
@@ -1762,6 +1762,7 @@ function beginRealData(){
 function sortByDate(arr){ if(Array.isArray(arr)) arr.sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))); return arr; }
 function latestByDate(arr){ if(!arr||!arr.length) return null; return [...arr].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')))[arr.length-1]; }
 function latestSleep(){ return latestByDate(STATE.sleepRecords); }
+function sleepToday(){ const d=todayStr(); return STATE.sleepRecords.find(r=>r.date===d)||null; } // 昨晚＝起床日是今天
 function latestWeight(){ return latestByDate(STATE.weightRecords); }
 function loadState(){
   try{ const s=localStorage.getItem('healthAppState'); if(s){ const d=JSON.parse(s); delete d._demo; Object.assign(STATE,d); }}catch(e){}
@@ -1798,7 +1799,8 @@ function getApiKey(){ return localStorage.getItem('googleApiKey')||''; }
 function saveApiKey(){
   const key=document.getElementById('api-key-input').value.trim();
   if(!key){showToast('請輸入 API Key','warn');return;}
-  if(!key.startsWith('AIza')){showToast('Google Gemini Key 應以 AIza 開頭','warn');return;}
+  // 2026 起 Google AI Studio 新發的金鑰是 AQ. 開頭，舊的是 AIza
+  if(!/^(AIza|AQ\.)[\w.\-]{10,}$/.test(key)){showToast('金鑰格式不對：應以 AQ. 或 AIza 開頭，請確認貼完整','warn',3500);return;}
   localStorage.setItem('googleApiKey',key);
   // 清掉舊版 Anthropic key 避免混淆
   localStorage.removeItem('anthropicApiKey');
@@ -1824,13 +1826,19 @@ function setOfflineMode(on){
   showToast(on?'已開啟離線模式，雲端 AI 已停用':'已關閉離線模式','info',1800);
 }
 
-// Google Gemini 2.5 Flash API. contents 為 Gemini 原生格式陣列。
-async function callAI(contents, maxTokens=1000){
+// Google Gemini API（2026-12-16 由已停用的 2.5 Flash 改 3.5 Flash-Lite，官方指定的替代款）. contents 為 Gemini 原生格式陣列。
+// AI 回覆取出 JSON：容許前後多餘文字或 ``` 包住
+function parseAIJson(text){
+  const a=String(text).indexOf('{'), b=String(text).lastIndexOf('}');
+  if(a<0||b<=a) throw new Error('AI 回覆不完整，請再試一次');
+  try{ return JSON.parse(String(text).slice(a,b+1)); }catch(e){ throw new Error('AI 回覆不完整，請再試一次'); }
+}
+async function callAI(contents, maxTokens=4096){
   if(isOfflineMode()) throw new Error('offline');
   const key=getApiKey();
   if(!key) throw new Error('no_key');
   // API Key 改放請求標頭（x-goog-api-key），不放在網址，避免在瀏覽紀錄/轉介/快取中外洩
-  const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+  const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
   const resp=await fetch(url,{
     method:'POST',
     headers:{'Content-Type':'application/json','x-goog-api-key':key},
@@ -1838,7 +1846,7 @@ async function callAI(contents, maxTokens=1000){
   });
   if(!resp.ok){ const e=await resp.json().catch(()=>({})); throw new Error(e.error?.message||'API '+resp.status); }
   const data=await resp.json();
-  const text=data.candidates?.[0]?.content?.parts?.find(p=>p.text)?.text||'';
+  const text=data.candidates?.[0]?.content?.parts?.filter(p=>p.text&&!p.thought).map(p=>p.text).join('')||'';
   return {text, _raw:data};
 }
 
@@ -1855,6 +1863,7 @@ function goPage(id, btn){
 try{ HC.navSetup({home:'p6', show:id=>goPage(id, document.querySelector('.nav-item[data-page="'+id+'"]'))}); }catch(e){}
 
 function refreshPage(id){
+  ['p3-inp-date','p4-date-inp','p5-sleep-date'].forEach(i=>{ const e=document.getElementById(i); if(e) e.max=todayStr(); });
   const today = fmtDate();
   if(id==='p1'){ document.getElementById('p1-date').textContent=today; p1Render(); }
   if(id==='p2'){ document.getElementById('p2-date').textContent=today; p2Refresh(); }
@@ -2023,13 +2032,22 @@ function p1SaveWeight(){
   p1Calc();
   showToast('已記錄今日體重 '+w+' kg','ok');
 }
+// 每日習慣目標：範圍內才寫入；離開欄位時仍不合格就提示並還原（2026-12-16：原本只 saveState() 沒寫進 profile，改了等於沒改）
+function p1SaveHabit(done){
+  [['p1-water-goal','waterGoal',500,5000,'飲水目標需介於 500–5000 ml'],['p1-sleep-goal','sleepGoal',4,12,'睡眠目標需介於 4–12 小時']].forEach(([id,key,lo,hi,msg])=>{
+    const el=document.getElementById(id); const v=parseFloat(el.value);
+    if(v>=lo&&v<=hi){ STATE.profile[key]=v; return; }
+    if(done){ el.value=STATE.profile[key]; showToast(msg+'（未儲存）','warn'); }
+  });
+  saveState();
+}
 // 自訂蛋白質目標係數（g/kg）
 function p1SaveProtein(){ const v=parseFloat(document.getElementById('p1-protein').value); if(v>=0.8&&v<=3){ STATE.profile.proteinPerKg=v; saveState(); if(document.getElementById('p2').classList.contains('active')) p2Refresh(); } }
 function p1SetSex(s){ p1Sex=s; STATE.profile.sex=s; document.getElementById('p1-sm').classList.toggle('on',s==='m'); document.getElementById('p1-sf').classList.toggle('on',s==='f'); p1Calc(); }
 function p1SetAct(f,id){ p1Act=f; STATE.profile.actFactor=f; ['a1','a2','a3','a4','a5'].forEach(i=>document.getElementById(i).classList.remove('on')); document.getElementById(id).classList.add('on'); p1Calc(); }
 function p1SetGoal(g,silent){
   p1Goal=g; STATE.profile.goal=g;
-  if(!silent){ ['gl','gk','gg','gm','gc','gh'].forEach(id=>document.getElementById(id).classList.remove('on')); const map={lose:'gl',keep:'gk',gain:'gg',muscle:'gm',cardio:'gc',health:'gh'}; if(map[g])document.getElementById(map[g]).classList.add('on'); }
+  const map={lose:'gl',keep:'gk',gain:'gg',muscle:'gm',cardio:'gc',health:'gh'}; Object.keys(map).forEach(k=>document.getElementById(map[k]).classList.toggle('on',k===g));
   const hints={lose:'減重：每日缺口 500 kcal，預計每週減 0.5 kg',keep:'維持體重：熱量攝取 ≈ TDEE',gain:'增重：每日盈餘 300 kcal，搭配重訓',muscle:'增肌：高蛋白 + 阻力訓練 + 輕微熱量盈餘',cardio:'提升心肺：維持熱量，增加有氧頻率',health:'整體健康：均衡飲食 + 規律運動 + 充足睡眠'};
   document.getElementById('p1-goal-hint').textContent=hints[g]||'';
   if(!silent) p1Calc();
@@ -2090,6 +2108,7 @@ function handleImportFile(input){
       const data=JSON.parse(e.target.result);
       if(!data.profile||typeof data.meals==='undefined') throw new Error('不是有效的備份檔');
       if(!confirm('匯入會「覆蓋」目前所有資料（建議先匯出備份），確定繼續？')){ input.value=''; return; }
+      beginRealData(); // 新手機還在示範模式時，saveState 會略過紀錄→說成功卻沒存（2026-12-16）
       STATE.profile=Object.assign({},STATE.profile,data.profile);
       STATE.meals=data.meals||{};
       STATE.weightRecords=data.weightRecords||[];
@@ -2132,7 +2151,7 @@ function hcDialog(opts){
     const input=overlay.querySelector('#hcd-input');
     function close(val){ try{ HC.closeLayer('hcd'); }catch(e){} overlay.classList.remove('show'); setTimeout(()=>overlay.remove(),180); resolve(val); }
     overlay.querySelector('#hcd-cancel').onclick=()=>close(null);
-    overlay.querySelector('#hcd-ok').onclick=()=>{ const v=input.value; close(v===''?null:v); };
+    overlay.querySelector('#hcd-ok').onclick=()=>{ const v=input.value; close(v===''&&!opts.allowEmpty?null:v); };
     overlay.addEventListener('click',e=>{ if(e.target===overlay) close(null); });
     if(isNum){
       overlay.querySelector('#hcd-dec').onclick=()=>{ input.value=Math.max(minVal,(parseFloat(input.value)||0)-stepVal); };
@@ -2151,6 +2170,7 @@ function clearAllData(){
   if(getApiKey() && confirm('要一併清除已儲存的 API Key 嗎？\n（共用裝置或要把手機給別人時建議清除）')){
     localStorage.removeItem('googleApiKey');
   }
+  if(localStorage.getItem('hcProfile') && confirm('健康家族共用的基本資料（身高、體重、性別、生日）也要清除嗎？\n其他健康 App 也會讀不到，需要重新填寫。按「取消」則保留。')) localStorage.removeItem('hcProfile');
   showToast('已清除所有資料，重新載入中…','ok',1500);
   setTimeout(()=>location.reload(),800);
 }
@@ -2208,7 +2228,7 @@ function p2RenderLog(){
     html+=`<div style="font-size:15px;font-weight:600;color:${MEAL_COLORS[m]};display:flex;align-items:center;gap:4px;margin:4px 0"><i class="ti ti-circle" style="font-size:9px"></i>${MEAL_NAMES[m]}${dupBtn}<span style="margin-left:auto">${mCal} kcal</span></div>`;
     todays[m].forEach(item=>{ html+=`<div class="log-item"><div class="li-dot" style="background:${MEAL_COLORS[m]}"></div><div><div class="li-name">${esc(item.name)}</div><div class="li-sub">${esc(item.qty||'')}</div></div><div class="li-cal" style="color:${MEAL_COLORS[m]}">${item.cal} kcal</div><button class="li-del" onclick="p2DelItem('${m}',${item.id})" aria-label="刪除"><i class="ti ti-x"></i></button></div>`; });
   });
-  document.getElementById('p2-log').innerHTML=html;
+  document.getElementById('p2-log').innerHTML=html||'<div class="empty"><i class="ti ti-leaf"></i>尚未記錄今日飲食</div>';
 }
 
 function p2DelItem(meal,id){ if(!confirm('確定刪除這筆飲食紀錄？刪除後無法復原。')) return; const t=todayMeals(); t[meal]=t[meal].filter(i=>i.id!==id); saveState(); p2Refresh(); }
@@ -2289,8 +2309,10 @@ async function p2SavePhotoOnly(){
   const defaultName='照片餐點 ('+MEAL_NAMES[p2Meal]+')';
   const name=await hcDialog({title:'請輸入餐點名稱',value:defaultName,placeholder:defaultName});
   if(!name) return;
-  const calStr=await hcDialog({title:'估算熱量',hint:'大卡，可留空預設 500',type:'number',value:500,step:50,min:0});
-  const cal=parseInt(calStr)||500;
+  const calStr=await hcDialog({title:'估算熱量',hint:'大卡，可留空預設 500',type:'number',value:500,step:50,min:1,max:10000,allowEmpty:true});
+  if(calStr===null) return; // 按取消＝不加入
+  const cal=calStr===''?500:Math.round(parseFloat(calStr));
+  if(!(cal>0&&cal<=10000)){ showToast('熱量需介於 1–10000 大卡（未加入）','warn'); return; }
   beginRealData();
   todayMeals()[p2Meal].push({
     name:name,
@@ -2322,7 +2344,7 @@ async function p2RunScan(){
       {text:'請辨識餐盤照片中所有食物，估算份量（公克），針對台灣常見食物辨識，只回傳JSON不含其他文字：{"foods":[{"name":"名稱","quantity_g":數字,"calories":數字,"protein_g":數字,"fat_g":數字,"carbs_g":數字}]}'}
     ]}]);
     document.getElementById('p2-analyzing').style.display='none';
-    const parsed=JSON.parse(data.text.replace(/```json|```/g,'').trim());
+    const parsed=parseAIJson(data.text);
     if(!parsed||!Array.isArray(parsed.foods)||!parsed.foods.length) throw new Error('沒有辨識到食物，請換一張清楚的餐盤照片');
     p2DemoScan=false;
     p2ScanFoods=parsed.foods.map((f,i)=>({...f,id:i}));
@@ -2426,21 +2448,22 @@ function p2Search(catChange){
   if(fdaRes.length){
     const aliasNote=aliases.length?`（同義詞：${aliases.join('、')}）`:'';
     const capNote=total>LIMIT?`，只顯示前 ${LIMIT} 筆，請輸入關鍵字縮小範圍`:'';
-    document.getElementById('p2-search-status').textContent=`找到 ${total} 筆（衛福部驗證）${aliasNote}${capNote}`;
+    document.getElementById('p2-search-status').textContent=`找到 ${total} 筆${aliasNote}${capNote}`;
     document.getElementById('p2-search-results').innerHTML=fdaRes.map(f=>`
       <div class="food-result" onclick="p2SelectFood(${f.id},'fda')">
         <div class="fr-icon"><i class="ti ti-leaf"></i></div>
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:5px">
             <div class="fr-name">${f.name}</div>
-            <span style="font-size:15px;padding:1px 6px;border-radius:20px;background:#E1F5EE;color:#085041;flex-shrink:0">衛福部</span>
+            <span style="font-size:15px;padding:1px 6px;border-radius:20px;flex-shrink:0;${f.src==='fda'?'background:#E1F5EE;color:#085041">衛福部':'background:#F1EFE8;color:#444441">估算'}</span>
           </div>
           <div class="fr-meta">${f.cat} · 蛋白 ${f.pro100}g · 脂 ${f.fat100}g · 碳水 ${f.carb100}g · 纖維 ${f.fiber100}g</div>
         </div>
         <div class="fr-cal">${f.cal100}<br><span style="font-size:15px;color:var(--text3)">kcal/100${f.unit}</span></div>
       </div>`).join('');
   } else {
-    document.getElementById('p2-search-status').textContent=q?'查無資料，可改用手動輸入':'請輸入關鍵字';
+    document.getElementById('p2-search-status').textContent=q?'查無「'+q+'」':'請輸入關鍵字';
+    if(q) document.getElementById('p2-search-results').innerHTML='<button type="button" class="btn btn-outline btn-block" onclick="p2GoManual()"><i class="ti ti-pencil"></i>改用手動輸入</button>';
   }
 }
 
@@ -2475,6 +2498,7 @@ function p2PortionsFor(name){
   return null;
 }
 
+function p2GoManual(){ const q=document.getElementById('p2-search-q').value.trim(); p2SetMode('manual'); document.getElementById('p2-m-name').value=q; document.getElementById('p2-m-cal').focus(); }
 function p2RenderPortionChips(){
   const wrap=document.getElementById('p2-portion-chips'); if(!wrap||!p2SelectedFood) return;
   const unit=p2SelectedFood.unit==='ml'?'ml':'g';
@@ -2506,7 +2530,7 @@ function p2SelectFood(id,src){
   STATE.profile.foodPicks[id]=(STATE.profile.foodPicks[id]||0)+1;
   if(!STATE._demo) saveState();
   document.getElementById('p2-add-name').textContent=p2SelectedFood.name;
-  document.getElementById('p2-add-src-badge').textContent='衛福部食藥署 驗證資料';
+  document.getElementById('p2-add-src-badge').textContent=p2SelectedFood.src==='fda'?'衛福部食藥署 資料':'常見料理估算值';
   document.getElementById('p2-add-src-badge').style.cssText='font-size:13px;padding:1px 7px;border-radius:20px;background:#E1F5EE;color:#085041';
   document.getElementById('p2-add-qty').value=100;
   document.getElementById('p2-add-unit').value=p2SelectedFood.unit==='ml'?'ml':'g';
@@ -2519,7 +2543,7 @@ function p2SelectFood(id,src){
 
 function p2UpdatePreview(){
   if(!p2SelectedFood)return;
-  const qty=parseFloat(document.getElementById('p2-add-qty').value)||100;
+  const qty=Math.max(0,parseFloat(document.getElementById('p2-add-qty').value)||0);
   const r=qty/100;
   document.getElementById('p2-add-preview').value=Math.round(p2SelectedFood.cal100*r)+' kcal';
   document.getElementById('p2-add-macros').innerHTML=
@@ -2531,7 +2555,8 @@ function p2UpdatePreview(){
 
 function p2ConfirmAdd(){
   if(!p2SelectedFood)return;
-  const qty=parseFloat(document.getElementById('p2-add-qty').value)||100;
+  const qty=parseFloat(document.getElementById('p2-add-qty').value);
+  if(!(qty>0&&qty<=5000)){ showToast('份量需介於 1–5000','warn'); return; }
   const unit=document.getElementById('p2-add-unit').value;
   const r=qty/100;
   beginRealData();
@@ -2556,7 +2581,7 @@ function p2ConfirmAdd(){
   p2Refresh();
   showToast('已加入「'+addedName+'」至'+MEAL_NAMES[p2Meal],'ok');
 }
-function p2AddManual(){ const name=document.getElementById('p2-m-name').value.trim()||'自訂食品'; const cal=parseFloat(document.getElementById('p2-m-cal').value)||0; if(!cal){showToast('請輸入熱量','warn');return;} beginRealData(); todayMeals()[p2Meal].push({name,qty:document.getElementById('p2-m-qty').value||'1份',cal,pro:parseFloat(document.getElementById('p2-m-pro').value)||0,fat:parseFloat(document.getElementById('p2-m-fat').value)||0,carb:parseFloat(document.getElementById('p2-m-carb').value)||0,id:Date.now()}); ['p2-m-name','p2-m-cal','p2-m-pro','p2-m-fat','p2-m-carb','p2-m-qty'].forEach(id=>document.getElementById(id).value=''); saveState(); p2Refresh(); showToast('已加入'+MEAL_NAMES[p2Meal],'ok'); }
+function p2AddManual(){ const name=document.getElementById('p2-m-name').value.trim()||'自訂食品'; const cal=parseFloat(document.getElementById('p2-m-cal').value)||0; if(!(cal>0&&cal<=10000)){showToast('熱量需介於 1–10000 大卡','warn');return;} if(['pro','fat','carb'].some(k=>parseFloat(document.getElementById('p2-m-'+k).value)<0)){showToast('營養素不能是負數','warn');return;} beginRealData(); todayMeals()[p2Meal].push({name,qty:document.getElementById('p2-m-qty').value||'1份',cal,pro:parseFloat(document.getElementById('p2-m-pro').value)||0,fat:parseFloat(document.getElementById('p2-m-fat').value)||0,carb:parseFloat(document.getElementById('p2-m-carb').value)||0,id:Date.now()}); ['p2-m-name','p2-m-cal','p2-m-pro','p2-m-fat','p2-m-carb','p2-m-qty'].forEach(id=>document.getElementById(id).value=''); saveState(); p2Refresh(); showToast('已加入'+MEAL_NAMES[p2Meal],'ok'); }
 
 // ==================== 圖表配色：先看手動主題（data-theme），沒有才看系統偏好 ====================
 function chartColors(){
@@ -2623,7 +2648,7 @@ function p3PreviewBMI(){
   wrap.style.borderLeftColor=fg;
 }
 
-function p3Log(){ const d=document.getElementById('p3-inp-date').value; const w=parseFloat(document.getElementById('p3-inp-weight').value); const t=document.getElementById('p3-inp-time').value||'07:00'; if(!d||!w||w<20||w>300){showToast('請填入有效體重（20–300 kg）與日期','warn');return;} beginRealData(); const lastRec=latestWeight(); if(lastRec){ const diff=Math.abs(w-lastRec.weight); const daysGap=Math.max(1,Math.round((new Date(d)-new Date(lastRec.date))/86400000)); if(diff/daysGap>2 && !confirm('體重變化異常：較上次 ('+lastRec.weight+' kg) 變化 '+diff.toFixed(1)+' kg，平均每天 '+(diff/daysGap).toFixed(1)+' kg。\n\n是否確定輸入正確？')) return; } const ex=STATE.weightRecords.findIndex(r=>r.date===d); if(ex>=0){if(!confirm('已有記錄，是否覆蓋？'))return; STATE.weightRecords.splice(ex,1);} STATE.weightRecords.push({date:d,weight:w,time:t}); STATE.weightRecords.sort((a,b)=>a.date.localeCompare(b.date)); STATE.profile.weight=w; STATE.profile.lastWeightTime=t; document.getElementById('p3-inp-weight').value=''; document.getElementById('p1-weight').value=w; saveState(); syncToFamilyProfile(); p3Render(); showToast('已記錄體重 '+w+' kg','ok'); }
+function p3Log(){ const d=document.getElementById('p3-inp-date').value; const w=parseFloat(document.getElementById('p3-inp-weight').value); const t=document.getElementById('p3-inp-time').value||'07:00'; if(!d||!w||w<20||w>300){showToast('請填入有效體重（20–300 kg）與日期','warn');return;} if(d>todayStr()){showToast('日期不能是未來','warn');return;} beginRealData(); const lastRec=latestWeight(); if(lastRec){ const diff=Math.abs(w-lastRec.weight); const daysGap=Math.max(1,Math.abs(Math.round((new Date(d)-new Date(lastRec.date))/86400000))); if(diff/daysGap>2 && !confirm('體重變化異常：較上次 ('+lastRec.weight+' kg) 變化 '+diff.toFixed(1)+' kg，平均每天 '+(diff/daysGap).toFixed(1)+' kg。\n\n是否確定輸入正確？')) return; } const ex=STATE.weightRecords.findIndex(r=>r.date===d); if(ex>=0){if(!confirm('已有記錄，是否覆蓋？'))return; STATE.weightRecords.splice(ex,1);} STATE.weightRecords.push({date:d,weight:w,time:t}); STATE.weightRecords.sort((a,b)=>a.date.localeCompare(b.date)); STATE.profile.weight=w; STATE.profile.lastWeightTime=t; document.getElementById('p3-inp-weight').value=''; document.getElementById('p1-weight').value=w; saveState(); syncToFamilyProfile(); p3Render(); showToast('已記錄體重 '+w+' kg','ok'); }
 
 function p3RenderStats(){
   if(!STATE.weightRecords.length){ ['p3-sv-w','p3-sv-bmi','p3-sv-goal','p3-sv-week'].forEach(id=>document.getElementById(id).textContent='—'); document.getElementById('p3-tdee-note').style.display='none'; return; }
@@ -2663,7 +2688,7 @@ function p3RenderHistory(){
 
 function p3Del(date){ if(!confirm('確定刪除？'))return; STATE.weightRecords=STATE.weightRecords.filter(r=>r.date!==date); saveState(); p3Render(); }
 
-function p3UpdateGoal(){ const gw=parseFloat(document.getElementById('p3-goal-w').value); const gd=document.getElementById('p3-goal-d').value; STATE.profile.goalWeight=(gw>=20&&gw<=300)?gw:null; STATE.profile.goalDate=gd||null; saveState(); syncToFamilyProfile(); if(!STATE.weightRecords.length||!gw)return; const cw=STATE.weightRecords[STATE.weightRecords.length-1].weight; const diff=+(cw-gw).toFixed(1); const el=document.getElementById('p3-sv-goal'); el.textContent=Math.abs(diff).toFixed(1); const sn=document.getElementById('p3-sn-goal'); if(diff>0){sn.textContent='還需減 '+diff+' kg';sn.className='sn c-amber';}else if(diff<0){sn.textContent='超出目標';sn.className='sn c-green';}else{sn.textContent='已達目標！';sn.className='sn c-green';} if(gd){ const days=Math.max(0,Math.round((new Date(gd)-new Date())/(86400000))); const plan=document.getElementById('p3-goal-plan'); if(days>0&&Math.abs(diff)>0){ plan.style.display='block'; const wr=+(diff/(days/7)).toFixed(2); plan.innerHTML=`每週需${diff>0?'減':'增'} <strong>${Math.abs(wr)} kg</strong> · ${Math.abs(wr)<=0.5?'<span class="c-green">速率安全</span>':'<span class="c-red">速率偏快，建議延長期限</span>'}`; }else plan.style.display='none'; }}
+function p3UpdateGoal(){ const gw=parseFloat(document.getElementById('p3-goal-w').value); const gd=document.getElementById('p3-goal-d').value; STATE.profile.goalWeight=(gw>=20&&gw<=300)?gw:null; STATE.profile.goalDate=gd||null; saveState(); syncToFamilyProfile(); if(!STATE.weightRecords.length||!gw)return; const cw=STATE.weightRecords[STATE.weightRecords.length-1].weight; const diff=+(cw-gw).toFixed(1); const el=document.getElementById('p3-sv-goal'); el.textContent=Math.abs(diff).toFixed(1); const sn=document.getElementById('p3-sn-goal'); if(diff>0){sn.textContent='還需減 '+diff+' kg';sn.className='sn c-amber';}else if(diff<0){const lose=STATE.profile.goal==='lose'; sn.textContent=lose?'已低於目標':'還需增 '+Math.abs(diff)+' kg';sn.className='sn '+(lose?'c-green':'c-amber');}else{sn.textContent='已達目標！';sn.className='sn c-green';} if(gd){ const days=Math.max(0,Math.round((new Date(gd)-new Date())/(86400000))); const plan=document.getElementById('p3-goal-plan'); if(days>0&&Math.abs(diff)>0){ plan.style.display='block'; const wr=+(diff/(days/7)).toFixed(2); plan.innerHTML=`每週需${diff>0?'減':'增'} <strong>${Math.abs(wr)} kg</strong> · ${Math.abs(wr)<=0.5?'<span class="c-green">速率安全</span>':'<span class="c-red">速率偏快，建議延長期限</span>'}`; }else plan.style.display='none'; }}
 
 // ==================== PAGE 4 ====================
 const EXERCISES={
@@ -2762,11 +2787,11 @@ function p4SetInt(v){ p4Int=v; ['p4-il','p4-im','p4-ih'].forEach((el,i)=>documen
 
 function p4UpdatePreview(){ if(!p4SelEx){ document.getElementById('p4-cp-val').textContent='—'; document.getElementById('p4-cp-lbl').textContent='請選擇運動項目'; return; } const dur=parseInt(document.getElementById('p4-dur-inp').value)||30; const met=p4SelEx.met[p4Int]||p4SelEx.met.medium; const cal=Math.round(met*STATE.profile.weight*0.0175*dur); document.getElementById('p4-cp-val').textContent=cal; document.getElementById('p4-cp-lbl').textContent=p4SelEx.name+' · '+dur+'分鐘'; document.getElementById('p4-cp-basis').textContent='體重 '+STATE.profile.weight+'kg · MET '+met; }
 
-function p4Log(){ if(!p4SelEx){showToast('請先選擇運動項目','warn');return;} const dur=parseInt(document.getElementById('p4-dur-inp').value)||30; const date=document.getElementById('p4-date-inp').value||todayStr(); const met=p4SelEx.met[p4Int]||p4SelEx.met.medium; const cal=Math.round(met*STATE.profile.weight*0.0175*dur); beginRealData(); STATE.exerciseRecords.push({id:Date.now(),name:p4SelEx.name,icon:p4SelEx.icon,date,duration:dur,cal,intensity:p4Int}); STATE.profile.lastExDuration=dur; STATE.profile.lastExIntensity=p4Int; saveState(); p4Render(); showToast('已記錄 '+p4SelEx.name+' '+cal+' kcal','ok'); }
+function p4Log(){ if(!p4SelEx){showToast('請先選擇運動項目','warn');return;} const dur=parseInt(document.getElementById('p4-dur-inp').value)||30; const date=document.getElementById('p4-date-inp').value||todayStr(); if(date>todayStr()){showToast('日期不能是未來','warn');return;} const met=p4SelEx.met[p4Int]||p4SelEx.met.medium; const cal=Math.round(met*STATE.profile.weight*0.0175*dur); beginRealData(); STATE.exerciseRecords.push({id:Date.now(),name:p4SelEx.name,icon:p4SelEx.icon,date,duration:dur,cal,intensity:p4Int}); STATE.profile.lastExDuration=dur; STATE.profile.lastExIntensity=p4Int; saveState(); p4Render(); showToast('已記錄 '+p4SelEx.name+' '+cal+' kcal','ok'); }
 
 function p4RenderStats(){
   const ts=todayStr(); const tr=STATE.exerciseRecords.filter(r=>r.date===ts); const burned=tr.reduce((s,r)=>s+r.cal,0); const dur=tr.reduce((s,r)=>s+r.duration,0);
-  const ws=new Date(); const dow=ws.getDay()===0?6:ws.getDay()-1; ws.setDate(ws.getDate()-dow); ws.setHours(0,0,0,0); const wsStr=ymd(ws); const wdays=new Set(STATE.exerciseRecords.filter(r=>r.date>=wsStr).map(r=>r.date)).size;
+  const ws=new Date(); const dow=ws.getDay()===0?6:ws.getDay()-1; ws.setDate(ws.getDate()-dow); ws.setHours(0,0,0,0); const wsStr=ymd(ws); const wdays=new Set(STATE.exerciseRecords.filter(r=>r.date>=wsStr&&r.date<=todayStr()).map(r=>r.date)).size;
   const tCal=Object.values(todayMeals()).reduce((s,m)=>s+m.reduce((ss,i)=>ss+i.cal,0),0); const net=tCal-burned;
   document.getElementById('p4-burned').textContent=burned.toLocaleString(); document.getElementById('p4-dur').textContent=dur; document.getElementById('p4-wdays').textContent=wdays; document.getElementById('p4-net').textContent=net.toLocaleString();
   document.getElementById('p4-burned-n').textContent=burned>=400?'已達目標':'目標 400 kcal'; document.getElementById('p4-burned-n').className='sn '+(burned>=400?'c-green':'c-amber');
@@ -2875,7 +2900,7 @@ function p5CalcDur(){
 }
 function p5SetQ(q){ p5SleepQ=q; for(let i=1;i<=5;i++)document.getElementById('p5-q'+i).classList.toggle('on',i===q); }
 
-function p5LogSleep(){ const dur=p5CalcDur(); if(!dur){showToast('請填入就寢與起床時間','warn');return;} const date=document.getElementById('p5-sleep-date').value||todayStr(); const bed=document.getElementById('p5-bed').value; const wake=document.getElementById('p5-wake').value; const note=document.getElementById('p5-sleep-note').value; beginRealData(); const ex=STATE.sleepRecords.findIndex(r=>r.date===date); if(ex>=0){if(!confirm('已有記錄，是否覆蓋？'))return; STATE.sleepRecords.splice(ex,1);} STATE.sleepRecords.push({date,bed,wake,dur,quality:p5SleepQ,note}); STATE.sleepRecords.sort((a,b)=>a.date.localeCompare(b.date)); STATE.profile.lastSleepBed=bed; STATE.profile.lastSleepWake=wake; document.getElementById('p5-sleep-note').value=''; saveState(); p5Render(); showToast('已記錄睡眠 '+dur+' 小時','ok'); }
+function p5LogSleep(){ const dur=p5CalcDur(); if(!dur){showToast('請填入就寢與起床時間','warn');return;} const date=document.getElementById('p5-sleep-date').value||todayStr(); if(date>todayStr()){showToast('日期不能是未來','warn');return;} const bed=document.getElementById('p5-bed').value; const wake=document.getElementById('p5-wake').value; const note=document.getElementById('p5-sleep-note').value; beginRealData(); const ex=STATE.sleepRecords.findIndex(r=>r.date===date); if(ex>=0){if(!confirm('已有記錄，是否覆蓋？'))return; STATE.sleepRecords.splice(ex,1);} STATE.sleepRecords.push({date,bed,wake,dur,quality:p5SleepQ,note}); STATE.sleepRecords.sort((a,b)=>a.date.localeCompare(b.date)); STATE.profile.lastSleepBed=bed; STATE.profile.lastSleepWake=wake; document.getElementById('p5-sleep-note').value=''; saveState(); p5Render(); showToast('已記錄睡眠 '+dur+' 小時','ok'); }
 
 function p5AddWater(amount){ if(!(amount>0)){ showToast('請輸入有效的飲水量','warn'); return; } beginRealData(); const now=new Date(); const time=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0'); STATE.waterLogs.push({id:Date.now(),date:todayStr(),time,amount}); saveState(); p5Render(); showToast('已記錄 +'+amount+' ml','ok',1600); }
 async function p5CustomWater(){ const v=await hcDialog({title:'輸入飲水量',hint:'毫升 (ml)',type:'number',value:300,step:50,min:0}); if(v&&!isNaN(v))p5AddWater(parseInt(v)); }
@@ -2890,8 +2915,8 @@ function p5FillRemaining(){
 function p5DelWater(id){ if(!confirm('確定刪除這筆飲水紀錄？')) return; STATE.waterLogs=STATE.waterLogs.filter(w=>w.id!==id); saveState(); p5Render(); }
 
 function p5RenderStats(){
-  const last=latestSleep(); // 取「日期最新」的一筆，不是陣列最後一筆
-  if(!last){ document.getElementById('p5-sv-sleep').textContent='—'; document.getElementById('p5-sn-sleep').textContent='尚無記錄'; document.getElementById('p5-sn-sleep').className='sn c-muted'; document.getElementById('p5-sv-quality').textContent='—'; }
+  const last=sleepToday(); // 只看起床日＝今天的那筆，舊紀錄不冒充昨晚
+  if(!last){ document.getElementById('p5-sv-sleep').textContent='—'; document.getElementById('p5-sn-sleep').textContent='昨晚未記錄'; document.getElementById('p5-sn-sleep').className='sn c-muted'; document.getElementById('p5-sv-quality').textContent='—'; }
   if(last){ document.getElementById('p5-sv-sleep').textContent=last.dur.toFixed(1); const sg=STATE.profile.sleepGoal; const sn=document.getElementById('p5-sn-sleep'); if(last.dur<sg-1){sn.textContent='偏少';sn.className='sn c-amber';}else if(last.dur<=sg+1){sn.textContent='達標';sn.className='sn c-green';}else{sn.textContent='偏多';sn.className='sn c-amber';} const qL=['','很差','差','普通','好','很好']; document.getElementById('p5-sv-quality').textContent=qL[last.quality]||'—'; }
   const wg=STATE.profile.waterGoal;
   const todayWater=STATE.waterLogs.filter(w=>w.date===todayStr()||!w.date);
@@ -2939,17 +2964,18 @@ function p6Render(){
   const eaten=Object.values(todayMeals()).reduce((s,m)=>s+m.reduce((ss,i)=>ss+i.cal,0),0);
   const burned=STATE.exerciseRecords.filter(r=>r.date===ts).reduce((s,r)=>s+r.cal,0);
   const net=eaten-burned; const wg=STATE.profile.waterGoal; const tw=STATE.waterLogs.filter(w=>w.date===ts||!w.date).reduce((s,w)=>s+w.amount,0);
-  const lastSleep=latestSleep(); const sg=STATE.profile.sleepGoal;
+  const lastSleep=sleepToday(); const sg=STATE.profile.sleepGoal;
   const lastWeight=latestWeight();
 
   // Scores
-  const eatScore=Math.min(Math.round(eaten/tdee*100),100)>=50?Math.min(Math.round(eaten/tdee*100),100):30;
+  const eatPct=Math.round(eaten/tdee*100);
+  const eatScore=eatPct<50?30:eatPct<=100?eatPct:eatPct<=105?100:Math.max(30,100-(eatPct-105)); // 超過目標 5% 起每多 1% 扣 1 分
   const exScore=burned>=400?100:burned>=200?75:burned>0?50:0;
   const sleepScore=lastSleep?(lastSleep.dur>=sg?100:Math.round(lastSleep.dur/sg*80)):0;
   const waterScore=Math.min(Math.round(tw/wg*100),100);
   const weightScore=lastWeight?(()=>{ const b=calcBMI(lastWeight.weight); return b>=18.5&&b<24?100:b>=17&&b<27?70:50; })():50;
   const ws=new Date(); const dow=ws.getDay()===0?6:ws.getDay()-1; ws.setDate(ws.getDate()-dow); ws.setHours(0,0,0,0); const wsStr=ymd(ws);
-  const wExDays=new Set(STATE.exerciseRecords.filter(r=>r.date>=wsStr).map(r=>r.date)).size;
+  const wExDays=new Set(STATE.exerciseRecords.filter(r=>r.date>=wsStr&&r.date<=todayStr()).map(r=>r.date)).size;
   const actScore=wExDays>=5?100:wExDays>=3?80:wExDays>=1?55:20;
   const totalScore=Math.round((eatScore*0.25+exScore*0.2+sleepScore*0.2+waterScore*0.15+weightScore*0.1+actScore*0.1));
 
@@ -2959,7 +2985,7 @@ function p6Render(){
   const setMetric=(id,nn,score,note)=>{ document.getElementById(id).textContent=score; document.getElementById(id).className='sv '+(score>=80?'c-green':score>=60?'c-amber':'c-red'); document.getElementById(nn).textContent=note; document.getElementById(nn).className='sn '+(score>=80?'c-green':score>=60?'c-amber':'c-red'); };
   setMetric('p6-m-diet','p6-m-diet-n',eatScore,`熱量 ${Math.round(eaten/tdee*100)}%`);
   setMetric('p6-m-ex','p6-m-ex-n',exScore,burned>0?`消耗 ${burned} kcal`:'今日無運動');
-  setMetric('p6-m-sleep','p6-m-sleep-n',sleepScore,lastSleep?`${lastSleep.dur.toFixed(1)} hr`:'尚無記錄');
+  setMetric('p6-m-sleep','p6-m-sleep-n',sleepScore,lastSleep?`${lastSleep.dur.toFixed(1)} hr`:'昨晚未記錄');
   setMetric('p6-m-water','p6-m-water-n',waterScore,`${tw} / ${wg} ml`);
   setMetric('p6-m-weight','p6-m-weight-n',weightScore,lastWeight?`BMI ${calcBMI(lastWeight.weight)}`:'尚無記錄');
   setMetric('p6-m-steps','p6-m-steps-n',actScore,`本週 ${wExDays} 天`);
@@ -2975,9 +3001,12 @@ function p6Render(){
   const netEl=document.getElementById('p6-net');
   netEl.textContent=(balance>0?'+':'')+balance.toLocaleString();
   netEl.className='net-val '+(balance>0?'c-amber':balance<0?'c-green':'');
+  const ateToday=Object.values(todayMeals()).some(m=>m.length);
+  if(!ateToday){ netEl.textContent='—'; netEl.className='net-val'; }
   const hint=document.getElementById('p6-balance-hint');
   const absKg=(Math.abs(balance)/7700).toFixed(2);
-  if(balance<-50){ hint.innerHTML='<i class="ti ti-trending-down"></i> 熱量赤字 '+Math.abs(balance).toLocaleString()+' kcal · 趨向減重（脂肪約 −'+absKg+' kg，長期估算）'; hint.style.cssText='text-align:center;font-size:15px;padding:8px;border-radius:var(--radius-sm);margin-bottom:10px;background:var(--green-bg);color:var(--green)'; }
+  if(!ateToday){ hint.innerHTML='<i class="ti ti-info-circle"></i> 記下今天吃的，這裡會算出熱量收支'; hint.style.cssText='text-align:center;font-size:15px;padding:8px;border-radius:var(--radius-sm);margin-bottom:10px;background:var(--surface2);color:var(--text2)'; }
+  else if(balance<-50){ hint.innerHTML='<i class="ti ti-trending-down"></i> 熱量赤字 '+Math.abs(balance).toLocaleString()+' kcal · 趨向減重（脂肪約 −'+absKg+' kg，長期估算）'; hint.style.cssText='text-align:center;font-size:15px;padding:8px;border-radius:var(--radius-sm);margin-bottom:10px;background:var(--green-bg);color:var(--green)'; }
   else if(balance>50){ hint.innerHTML='<i class="ti ti-trending-up"></i> 熱量盈餘 '+balance.toLocaleString()+' kcal · 趨向增重（脂肪約 +'+absKg+' kg，長期估算）'; hint.style.cssText='text-align:center;font-size:15px;padding:8px;border-radius:var(--radius-sm);margin-bottom:10px;background:var(--amber-bg);color:var(--amber)'; }
   else { hint.innerHTML='<i class="ti ti-equal"></i> 熱量大致平衡 · 維持現狀'; hint.style.cssText='text-align:center;font-size:15px;padding:8px;border-radius:var(--radius-sm);margin-bottom:10px;background:var(--surface2);color:var(--text2)'; }
 
@@ -3033,7 +3062,7 @@ function p6RenderWeek(){
   const sleepGoal=STATE.profile.sleepGoal;
 
   let html='';
-  const dailyNet=[], dailyWeight=[], dailyExMin=[], chartNet=[];
+  let mealDays=0; const dailyNet=[], dailyWeight=[], dailyExMin=[], chartNet=[];
 
   for(let i=0;i<7;i++){
     const d=new Date(ws); d.setDate(ws.getDate()+i);
@@ -3050,17 +3079,18 @@ function p6RenderWeek(){
     const sl=STATE.sleepRecords.find(r=>r.date===ds);
 
     // 7 圈格子：依運動 + 睡眠評分
-    const score=isToday||isFuture?null:Math.round((exCal>=400?80:exCal>0?60:40)*0.5+(sl&&sl.dur>=sleepGoal?100:sl?60:30)*0.5);
+    const hasMeal=!!meals&&Object.values(meals).some(m=>Array.isArray(m)&&m.length);
+    const score=isToday||isFuture||!(hasMeal||exRecs.length||sl)?null:Math.round((exCal>=400?80:exCal>0?60:40)*0.5+(sl&&sl.dur>=sleepGoal?100:sl?60:30)*0.5);
     const cls=isToday?'today':isFuture?'rest':score>=75?'ok':score>=55?'done':'rest';
     html+=`<div class="wd"><div class="wd-name">${days[i]}</div><div class="wd-ring ${cls}">${isToday?'今':isFuture?'·':score||'—'}</div><div class="wd-sub">${exCal?exCal:'—'}</div></div>`;
 
-    // chart 資料：未來日期不算 net，避免拉低累積（用真實維持消耗判斷盈虧）
-    dailyNet.push(isFuture?null:eaten-exCal-maint);
+    // 沒記飲食的日子不算收支（不能當成整天沒吃），未來日期也不算
+    const net=!isFuture&&hasMeal?eaten-exCal-maint:null;
+    if(net!=null) mealDays++;
+    dailyNet.push(net);
     dailyExMin.push(isFuture?0:exMin);
     dailyWeight.push(wRec?wRec.weight:null);
-    // 圖表只畫「那天真的有飲食或運動紀錄」的柱，沒紀錄的日子不畫假的赤字柱（統計卡仍用 dailyNet）
-    const hasMeal=!!meals&&Object.values(meals).some(m=>Array.isArray(m)&&m.length);
-    chartNet.push(!isFuture&&(hasMeal||exRecs.length)?eaten-exCal-maint:null);
+    chartNet.push(net);
   }
   document.getElementById('p6-week').innerHTML=html;
 
@@ -3068,10 +3098,10 @@ function p6RenderWeek(){
   const totalNet=dailyNet.filter(v=>v!=null).reduce((s,v)=>s+v,0);
   const kgEst=totalNet/7700;
   const netEl=document.getElementById('p6-wk-net');
-  netEl.textContent=(totalNet>0?'+':'')+Math.round(totalNet).toLocaleString();
+  netEl.textContent=mealDays?(totalNet>0?'+':'')+Math.round(totalNet).toLocaleString():'—';
   netEl.className='sv '+(totalNet>0?'c-amber':totalNet<0?'c-green':'');
   const kgEl=document.getElementById('p6-wk-net-kg');
-  kgEl.textContent='≈ '+(kgEst>0?'+':'')+kgEst.toFixed(2)+' kg';
+  kgEl.textContent=mealDays?'≈ '+(kgEst>0?'+':'')+kgEst.toFixed(2)+' kg（記錄 '+mealDays+' 天）':'尚無飲食紀錄';
   kgEl.className='sn '+(kgEst>0?'c-amber':kgEst<0?'c-green':'c-muted');
 
   const firstW=dailyWeight.find(w=>w!=null);
@@ -3117,7 +3147,7 @@ function p6RenderWeek(){
 function p6SetAdviceBadge(isAI){
   const b=document.getElementById('p6-ai-badge'); const t=document.getElementById('p6-ai-title');
   if(!b) return;
-  if(isAI){ b.className='badge badge-green'; b.innerHTML='<i class="ti ti-cpu" style="font-size:13px"></i>AI 個人化 · Gemini 2.5'; if(t) t.textContent='AI 個人化建議'; }
+  if(isAI){ b.className='badge badge-green'; b.innerHTML='<i class="ti ti-cpu" style="font-size:13px"></i>AI 個人化 · Gemini'; if(t) t.textContent='AI 個人化建議'; }
   else { b.className='badge badge-gray'; b.innerHTML='<i class="ti ti-list-check" style="font-size:13px"></i>一般建議（依規則）'; if(t) t.textContent='今日建議'; }
 }
 function p6RenderAIMock(){
@@ -3126,7 +3156,7 @@ function p6RenderAIMock(){
   const tdee=calcTDEE(); const ts=todayStr();
   const tw=STATE.waterLogs.filter(w=>w.date===ts||!w.date).reduce((s,w)=>s+w.amount,0); const wg=STATE.profile.waterGoal;
   const burned=STATE.exerciseRecords.filter(r=>r.date===ts).reduce((s,r)=>s+r.cal,0);
-  const lastSleep=latestSleep();
+  const lastSleep=sleepToday();
   const pct=Math.round(eaten/tdee*100);
   const items=[];
   if(pct<60) items.push({type:'warn',text:`今日熱量攝取僅 ${pct}%，距目標還差 ${(tdee-eaten).toLocaleString()} kcal，記得補充正餐。`,tag:'飲食提醒'});
@@ -3146,18 +3176,18 @@ async function p6GetAI(){
   const eaten=Object.values(todayMeals()).reduce((s,m)=>s+m.reduce((ss,i)=>ss+i.cal,0),0);
   const burned=STATE.exerciseRecords.filter(r=>r.date===ts).reduce((s,r)=>s+r.cal,0);
   const tw=STATE.waterLogs.filter(w=>w.date===ts||!w.date).reduce((s,w)=>s+w.amount,0);
-  const lastSleep=latestSleep();
+  const lastSleep=sleepToday();
   const lastW=latestWeight();
   // 7 天滾動統計
   const cutoff7=dateOffset(-6);
-  let wkNet=0, wkExMin=0, wkExCal=0, sleepSum=0, sleepN=0, waterSum=0, waterN=0;
+  let wkNet=0, wkNetDays=0, wkExMin=0, wkExCal=0, sleepSum=0, sleepN=0, waterSum=0, waterN=0;
   for(let i=6;i>=0;i--){
     const d=dateOffset(-i);
     const m=STATE.meals[d]; const e=m?Object.values(m).reduce((s,a)=>s+a.reduce((ss,it)=>ss+it.cal,0),0):0;
     const exR=STATE.exerciseRecords.filter(r=>r.date===d);
     const exC=exR.reduce((s,r)=>s+r.cal,0); wkExCal+=exC;
     wkExMin+=exR.reduce((s,r)=>s+r.duration,0);
-    if(d<=ts) wkNet+=(e-exC-maint);
+    if(m&&Object.values(m).some(a=>a.length)){ wkNet+=(e-exC-maint); wkNetDays++; }
     const sl=STATE.sleepRecords.find(r=>r.date===d); if(sl){sleepSum+=sl.dur;sleepN++;}
     const w=STATE.waterLogs.filter(w=>w.date===d).reduce((s,w)=>s+w.amount,0); if(w>0){waterSum+=w;waterN++;}
   }
@@ -3166,8 +3196,8 @@ async function p6GetAI(){
   const wkOlder=STATE.weightRecords.find(r=>r.date>=cutoff7);
   const wDelta=wkOlder&&lastW?+(lastW.weight-wkOlder.weight).toFixed(1):0;
   try{
-    const data=await callAI([{parts:[{text:`你是健康顧問，根據以下今日 + 本週 7 天數據用繁體中文給出 3–4 條具體個人化建議。注意觀察「趨勢」而非單日。只回傳JSON不含其他文字：{"advice":[{"type":"ok|warn|info","text":"建議內容","tag":"標籤"}]}\n\n[今日]\n- 熱量攝取：${eaten}/${tdee} kcal（${Math.round(eaten/tdee*100)}%）\n- 飲水：${tw}/${STATE.profile.waterGoal} ml\n- 運動消耗：${burned} kcal\n- 睡眠：${lastSleep?lastSleep.dur+'小時 品質'+lastSleep.quality+'/5':'無記錄'}\n- 體重：${lastW?lastW.weight+'kg BMI'+calcBMI(lastW.weight):'無記錄'}\n\n[近 7 天趨勢]\n- 累積淨熱量：${Math.round(wkNet)} kcal（換算約 ${(wkNet/7700).toFixed(2)} kg）\n- 體重變化：${wDelta>0?'+':''}${wDelta} kg\n- 運動總時數：${wkExMin} 分（${wkExCal} kcal）\n- 平均睡眠：${avgSleep} 小時\n- 平均飲水：${avgWater} ml/日\n\n- 健康目標：${STATE.profile.goal}`}]}],800);
-    const parsed=JSON.parse(data.text.replace(/```json|```/g,'').trim());
+    const data=await callAI([{parts:[{text:`你是健康顧問，根據以下今日 + 本週 7 天數據用繁體中文給出 3–4 條具體個人化建議。注意觀察「趨勢」而非單日。只回傳JSON不含其他文字：{"advice":[{"type":"ok|warn|info","text":"建議內容","tag":"標籤"}]}\n\n[今日]\n- 熱量攝取：${eaten}/${tdee} kcal（${Math.round(eaten/tdee*100)}%）\n- 飲水：${tw}/${STATE.profile.waterGoal} ml\n- 運動消耗：${burned} kcal\n- 睡眠：${lastSleep?lastSleep.dur+'小時 品質'+lastSleep.quality+'/5':'無記錄'}\n- 體重：${lastW?lastW.weight+'kg BMI'+calcBMI(lastW.weight):'無記錄'}\n\n[近 7 天趨勢]\n- 有飲食紀錄的 ${wkNetDays} 天累積淨熱量：${Math.round(wkNet)} kcal（換算約 ${(wkNet/7700).toFixed(2)} kg）\n- 體重變化：${wDelta>0?'+':''}${wDelta} kg\n- 運動總時數：${wkExMin} 分（${wkExCal} kcal）\n- 平均睡眠：${avgSleep} 小時\n- 平均飲水：${avgWater} ml/日\n\n- 健康目標：${STATE.profile.goal}`}]}],800);
+    const parsed=parseAIJson(data.text);
     if(!parsed||!Array.isArray(parsed.advice)||!parsed.advice.length) throw new Error('AI 沒有回傳建議');
     p6SetAdviceBadge(true);
     document.getElementById('p6-ai-content').innerHTML=parsed.advice.map(a=>`<div class="ai-item"><div class="ai-dot" style="background:${a.type==='ok'?'var(--green)':a.type==='warn'?'var(--amber)':'var(--blue)'}"></div><div><div class="ai-text">${esc(a.text)}</div><span class="badge ${a.type==='ok'?'badge-green':a.type==='warn'?'badge-amber':'badge-blue'}" style="margin-top:4px">${esc(a.tag)}</span></div></div>`).join('');
@@ -3236,6 +3266,15 @@ p2SetMeal(mealByTime());
 // 家族切換浮鈕＋安裝橫幅（core.js）
 try{ HC.familyMenu('healthcare'); }catch(e){ console.warn('[HC] familyMenu failed', e); }
 
+// 份量文字 → {n:數量,u:單位}；支援「2碗」「一碗」「半碗」「1/2碗」「200g」，其餘（如「1碗 200g」）回 null
+function parseQty(s){
+  const m=String(s==null?'':s).trim().match(/^(\d+\/\d+|\d+(?:\.\d+)?|[半一二兩三四五六七八九十])\s*([^\d\s\/.]*)$/);
+  if(!m) return null;
+  const cn={半:.5,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
+  let n=cn[m[1]]; if(n==null){ const f=m[1].split('/').map(Number); n=f.length===2?f[0]/f[1]:f[0]; }
+  if(!isFinite(n)) return null;
+  const u=m[2].toLowerCase(); return {n, u:({'公克':'g','克':'g','毫升':'ml','cc':'ml'})[u]||u};
+}
 // #14 P2 飲食 log-item 加入編輯功能（動態注入）
 const _origP2RenderLog=p2RenderLog;
 p2RenderLog=function(){
@@ -3255,12 +3294,21 @@ p2RenderLog=function(){
           const rec=todayMeals()[meal].find(i=>i.id==id);
           if(!rec)return;
           const nq=await hcDialog({title:`調整「${rec.name}」份量`,value:rec.qty,placeholder:rec.qty});
-          if(!nq)return;
-          const numMatch=nq.match(/[\d.]+/);
-          if(!numMatch)return;
-          const ratio=parseFloat(numMatch[0])/(parseFloat(String(rec.qty).match(/[\d.]+/)?.[0])||100);
-          rec.qty=nq; rec.cal=Math.round(rec.cal*ratio); rec.pro=+(rec.pro*ratio).toFixed(1);
-          rec.fat=+(rec.fat*ratio).toFixed(1); rec.carb=+(rec.carb*ratio).toFixed(1);
+          if(!nq||nq.trim()===String(rec.qty||'').trim())return;
+          const o=parseQty(rec.qty), n=parseQty(nq);
+          if(n&&n.n<=0){ showToast('份量需大於 0','warn'); return; }
+          let ratio, newCal;
+          if(o&&n&&o.n>0&&o.u===n.u){ ratio=n.n/o.n; newCal=Math.round(rec.cal*ratio); }
+          else{
+            // 單位不同或看不出數量：不猜，直接問這份共多少熱量
+            const c=await hcDialog({title:'「'+nq+'」共多少熱量？',hint:'大卡（原本 '+(rec.qty||'1份')+' 是 '+rec.cal+'）',type:'number',value:rec.cal,step:50,min:1,max:10000});
+            if(c===null)return;
+            newCal=Math.round(parseFloat(c));
+            if(!(newCal>0&&newCal<=10000)){ showToast('熱量需介於 1–10000 大卡','warn'); return; }
+            ratio=rec.cal>0?newCal/rec.cal:1;
+          }
+          rec.qty=nq; rec.cal=newCal;
+          ['pro','fat','carb','fiber'].forEach(k=>{ if(typeof rec[k]==='number') rec[k]=+(rec[k]*ratio).toFixed(1); });
           saveState(); p2Refresh();
         };
         item.insertBefore(editBtn,delBtn);
