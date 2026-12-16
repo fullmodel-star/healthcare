@@ -47,7 +47,7 @@
   });
 })();
 /* RL_FRESH_END */
-const CACHE='health-app-v37'; // 2026-12-16：修正檢查出的 18 項錯誤。上一版： 2026-12-13：圖示換新（署名放大、主圖大小統一）。上一版： 2026-12-12：開場畫面（D 專屬插畫版，每次開啟都出現；splash-art.webp 預先快取）。上一版： 2026-12-01：manifest 網址列色／啟動底色對齊頁首
+const CACHE='health-app-v38'; // 2026-12-16：兩個模型複查後修錯，離線資料不再互刪。上一版： 2026-12-16：修正檢查出的 18 項錯誤。上一版： 2026-12-13：圖示換新（署名放大、主圖大小統一）。上一版： 2026-12-12：開場畫面（D 專屬插畫版，每次開啟都出現；splash-art.webp 預先快取）。上一版： 2026-12-01：manifest 網址列色／啟動底色對齊頁首
 const ASSETS=[
   './',
   './index.html','./splash-art.webp',
@@ -77,10 +77,7 @@ const ASSETS=[
 
 self.addEventListener('install', e=>{
   e.waitUntil(
-    caches.open(CACHE).then(c=>c.addAll(ASSETS).catch(err=>{
-      // 個別 asset 失敗不阻擋安裝
-      console.warn('[SW] addAll partial fail', err);
-    }))
+    caches.open(CACHE).then(c=>Promise.all(ASSETS.map(u=>c.add(u).catch(err=>console.warn('[SW] 沒存到', u, err)))))
   );
   // 不自動 skipWaiting — 等使用者點擊更新提示
 });
@@ -89,10 +86,13 @@ self.addEventListener('message', e=>{
   if(e.data && e.data.type==='SKIP_WAITING') self.skipWaiting();
 });
 
+// 九支 App 同網域、共用快取區：只清自己的舊版，不能刪到別支的離線資料
 self.addEventListener('activate', e=>{
+  const mine=self.registration.scope;
   e.waitUntil(
-    caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k))))
-      .then(()=>self.clients.claim())
+    caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('health-app-')&&k!==CACHE).map(k=>caches.delete(k))))
+      .then(()=>caches.open('rl-fresh')).then(c=>c.keys().then(qs=>Promise.all(qs.filter(q=>q.url.startsWith(mine)).map(q=>c.delete(q)))))
+      .catch(()=>{}).then(()=>self.clients.claim())
   );
 });
 

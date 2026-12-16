@@ -51,7 +51,7 @@ const HC = (function () {
     const wrap=ensureToastWrap();
     const t=document.createElement('div'); t.className='toast toast-'+type;
     const icon=type==='warn'?'alert-triangle':type==='info'?'info-circle':'circle-check';
-    t.innerHTML='<i class="ti ti-'+icon+'"></i><span>'+msg+'</span>';
+    t.innerHTML='<i class="ti ti-'+icon+'"></i><span>'+_famEsc(msg)+'</span>';
     wrap.appendChild(t);
     setTimeout(()=>t.classList.add('show'),20);
     setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),260); }, duration);
@@ -348,8 +348,9 @@ const HC = (function () {
     // 清掉貼上常見的雜訊：零寬字元/不斷行空白/全形空白、頭尾空白、包住的引號
     let key=(val||'').replace(/[\u200B-\u200D\uFEFF\u00A0\u3000]/g,'').trim().replace(/^['"\u300C\u300D\u300E\u300F]+|['"\u300C\u300D\u300E\u300F]+$/g,'');
     if(!key){ toast('請輸入 API Key','warn'); return false; }
-    if(!/^aiza/i.test(key)){
-      toast('Key 開頭應該是 AIza，你輸入的開頭是「'+key.slice(0,4)+'」，請確認有貼對、貼完整','warn',4500);
+    // 2026 起 Google AI Studio 新發的金鑰是 AQ. 開頭，舊的是 AIza
+    if(!/^(AIza|AQ\.)[\w.\-]{10,}$/.test(key)){
+      toast('金鑰格式不對：開頭應該是 AQ. 或 AIza，請確認有貼對、貼完整','warn',4500);
       return false;
     }
     localStorage.setItem('googleApiKey',key); toast('API Key 已儲存','ok'); return true;
@@ -357,16 +358,16 @@ const HC = (function () {
   function clearApiKey(){ if(!confirm('確定清除 API Key？')) return; localStorage.removeItem('googleApiKey'); }
   function isOffline(){ return localStorage.getItem('offlineMode')==='1'; }
   function setOffline(on){ localStorage.setItem('offlineMode', on?'1':'0'); toast(on?'已開啟離線模式':'已關閉離線模式','info',1600); }
-  async function callAI(contents, maxTokens=1000){
+  async function callAI(contents, maxTokens=4096){ // 思考字數也算在上限內，設太小會只剩半句或空白
     if(isOffline()) throw new Error('offline');
     const key=getApiKey(); if(!key) throw new Error('no_key');
-    const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+    const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
     const resp=await fetch(url,{ method:'POST',
       headers:{'Content-Type':'application/json','x-goog-api-key':key},
       body:JSON.stringify({contents,generationConfig:{maxOutputTokens:maxTokens,temperature:0.7}}) });
     if(!resp.ok){ const e=await resp.json().catch(()=>({})); throw new Error(e.error?.message||'API '+resp.status); }
     const data=await resp.json();
-    return { text:data.candidates?.[0]?.content?.parts?.find(p=>p.text)?.text||'', _raw:data };
+    return { text:(data.candidates?.[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join(''), _raw:data };
   }
 
   /* ---------- .ics 行事曆匯出（把「準時提醒」外包給手機系統鬧鐘）----------
