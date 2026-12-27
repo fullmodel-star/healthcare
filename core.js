@@ -20,6 +20,7 @@ const HC = (function () {
   function daysBetween(a,b){ return Math.round((date(b)-date(a))/86400000); }
   // 從生日算「幾歲幾個月」與總月數
   function ageFrom(birthISO){
+    if(!okDate(birthISO) || birthISO>todayStr()) return {months:0,years:0,remMonths:0,days:0,valid:false};
     const b=date(birthISO), n=new Date();
     let months=(n.getFullYear()-b.getFullYear())*12+(n.getMonth()-b.getMonth());
     if(n.getDate()<b.getDate()) months--;
@@ -28,43 +29,52 @@ const HC = (function () {
   }
 
   /* ---------- 數字動畫 ---------- */
+  const _animations=new WeakMap();
   function animateNum(el, to, opts){
     if(!el) return; const o=opts||{};
     const duration=o.duration||400, decimals=o.decimals||0;
     const fmt=o.format||(v=>v.toLocaleString());
-    const finalText=fmt(decimals?+to.toFixed(decimals):to);
+    const token={}; _animations.set(el,token);
+    const finalText=fmt(decimals?+to.toFixed(decimals):Math.round(to));
     const from=parseFloat((el.textContent||'').replace(/[^0-9.\-]/g,''))||0;
     if(from===to){ el.textContent=finalText; return; }
     let done=false; const start=performance.now();
-    function tick(t){ if(done)return;
+    function tick(t){ if(done || _animations.get(el)!==token)return;
       const p=Math.min((t-start)/duration,1); const eased=1-Math.pow(1-p,3);
       const v=from+(to-from)*eased;
-      el.textContent=fmt(decimals?+v.toFixed(decimals):Math.round(v));
+      el.textContent=p===1?finalText:fmt(decimals?+v.toFixed(decimals):Math.round(v));
       if(p<1) requestAnimationFrame(tick); else done=true;
     }
     requestAnimationFrame(tick);
-    setTimeout(()=>{ if(!done){ el.textContent=finalText; done=true; } }, duration+150);
+    setTimeout(()=>{ if(!done && _animations.get(el)===token){ el.textContent=finalText; done=true; } }, duration+150);
   }
 
   /* ---------- Toast ---------- */
   function ensureToastWrap(){
     let w=document.getElementById('toast-wrap');
     if(!w){ w=document.createElement('div'); w.id='toast-wrap'; w.className='toast-wrap'; document.body.appendChild(w); }
+    ['alert','status'].forEach(role=>{
+      if(w.querySelector('[role="'+role+'"]')) return;
+      const live=document.createElement('div'); live.className='hc-live'; live.setAttribute('role',role); w.appendChild(live);
+    });
     return w;
   }
+  if(document.body) ensureToastWrap(); else document.addEventListener('DOMContentLoaded',ensureToastWrap);
   function toast(msg, type='ok', duration=2400){
     if(_saveFail && type!=='warn') return; // 這一下根本沒存成功，別再跳「已記錄」
     const wrap=ensureToastWrap();
-    const t=document.createElement('div'); t.className='toast toast-'+type;
+    const live=wrap.querySelector(type==='warn'?'[role="alert"]':'[role="status"]');
+    live.textContent='';
+    const t=document.createElement('div'); t.className='toast toast-'+type; t.setAttribute('aria-hidden','true');
     const icon=type==='warn'?'alert-triangle':type==='info'?'info-circle':'circle-check';
-    t.innerHTML='<i class="ti ti-'+icon+'"></i><span>'+_famEsc(msg)+'</span>';
+    t.innerHTML='<i class="ti ti-'+icon+'" aria-hidden="true"></i><span>'+_famEsc(msg)+'</span>';
     wrap.appendChild(t);
-    setTimeout(()=>t.classList.add('show'),20);
+    setTimeout(()=>{ live.textContent=msg; t.classList.add('show'); },20);
     setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),260); }, duration);
   }
 
   /* ---------- 儲存（每支 App 傳自己的 key；純本機 localStorage）---------- */
-  const _st={key:null,target:null,defaults:'{}',raw:null,fix:null,show:null,dirty:false,day:ymd(new Date()),hid:0};
+  const _st={key:null,target:null,defaults:'{}',raw:null,fix:null,show:null,dirty:false,pending:false,day:ymd(new Date()),hid:0};
   let _saveFail=false;
   function _isObj(o){ return !!o && typeof o==='object' && !Array.isArray(o); }
   function load(key, target){
@@ -98,10 +108,13 @@ const HC = (function () {
     const changed=_pull(); const today=todayStr();
     const stale=_st.day!==today || (_st.hid && Date.now()-_st.hid>300000);
     if(!document.hidden) _st.hid=0;
-    if(!changed && !stale) return;
+    if(changed || stale) _st.pending=true;
+    _redrawPending();
+  }
+  function _redrawPending(){
+    if(!_st.pending) return;
     if(_st.dirty || !_st.show || _nav.layers.length) return;
-    _st.day=today;
-    try{ _st.show(_navCur()); }catch(e){}
+    try{ _st.show(_navCur()); _st.day=todayStr(); _st.pending=false; }catch(e){}
   }
   window.addEventListener('storage', e=>{ if(e.key===null || e.key===_st.key) _resume(); });
   window.addEventListener('pageshow', e=>{ if(e.persisted) _resume(); });
@@ -150,6 +163,8 @@ const HC = (function () {
   function clearData(key){ if(!confirm('確定清除本 App 所有資料？此動作無法復原。')) return; localStorage.removeItem(key); location.reload(); }
 
   /* ---------- 全家族一鍵資料備份與還原 ---------- */
+  const _fontKeys=['hf_senior_mode','hcBigFont','hs_simple','hg_simple'];
+  function _validFont(v){ return v==='0' || v==='1'; }
   function exportAllFamilyData(){
     try {
       const backup = {
@@ -158,11 +173,23 @@ const HC = (function () {
         family: 'health-family',
         stores: {}
       };
-      for(let i=0; i<localStorage.length; i++){
-        const k = localStorage.key(i);
-        if(k==='googleApiKey') continue; // AI 金鑰不寫進備份檔（檔案常會傳給別人或放雲端）
-        backup.stores[k] = localStorage.getItem(k);
+      for(const k of Object.keys(STORES)){
+        const v=localStorage.getItem(k);
+        if(v===null) continue;
+        const d=_asObj(v);
+        if(!d || !STORES[k][1](d)){
+          toast('「'+STORES[k][0]+'」的資料讀不出來，這份備份不含它','warn',5000);
+          continue;
+        }
+        backup.stores[k]=v;
       }
+      const profile=getProfile();
+      if(Object.keys(profile).length) backup.stores.hcProfile=JSON.stringify(profile);
+      for(const k of _fontKeys){
+        const v=localStorage.getItem(k);
+        if(_validFont(v)) backup.stores[k]=v;
+      }
+      if(!Object.keys(backup.stores).length){ toast('沒有可備份的資料','warn',5000); return; }
       const blob = new Blob([JSON.stringify(backup, null, 2)], {type:'application/json'});
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -183,28 +210,41 @@ const HC = (function () {
     r.onload = e => {
       let json; try{ json = JSON.parse(String(e.target.result).replace(/^\uFEFF/,'')); }catch(err){ no('這不是備份檔，或檔案已損壞'); return; }
       const known = Object.keys(STORES);
-      const stores = _isObj(json) ? (_isObj(json.stores) ? json.stores : (known.some(k=>_asObj(json[k])) ? json : null)) : null;
+      const stores = _isObj(json) ? (_isObj(json.stores) ? json.stores : ([...known,'hcProfile',..._fontKeys].some(k=>k in json) ? json : null)) : null;
       if(!stores){ const w = _isObj(json) && _whose(json); no(w ? ('這是「'+STORES[w][0]+'」單支 App 的備份，請到那支 App 匯入') : '這不是全家族備份檔'); return; }
-      const bad = known.filter(k => k in stores && !_asObj(stores[k]));
-      if(bad.length){ no('備份檔裡「'+STORES[bad[0]][0]+'」的資料已損壞'); return; }
       const has = known.filter(k => k in stores);
-      if(!has.length && !stores.hcProfile){ no('這份備份裡沒有任何健康紀錄'); return; }
+      for(const k of has){
+        const d=_asObj(stores[k]);
+        if(!d || !STORES[k][1](d)){ no('「'+STORES[k][0]+'」的資料格式不正確'); return; }
+      }
+      const restore={};
+      for(const k of has) restore[k]=stores[k];
+      if('hcProfile' in stores){
+        const p=_asObj(stores.hcProfile);
+        if(!p){ no('家族基本資料格式不正確'); return; }
+        _invalidProfileFields(p).forEach(k=>delete p[k]);
+        if(Object.keys(p).length) restore.hcProfile=p;
+      }
+      for(const k of _fontKeys){
+        if(_validFont(stores[k])) restore[k]=stores[k];
+      }
+      if(!Object.keys(restore).length){ no('沒有可還原的資料'); return; }
       const when = json.exportedAt && !isNaN(new Date(json.exportedAt)) ? ymd(new Date(json.exportedAt))+' 的' : '這份';
-      if(!confirm('要用'+when+'備份，覆蓋下列 App 目前的紀錄嗎？無法復原。\n\n'+(has.map(k=>STORES[k][0]).join('、')||'家族基本資料'))) return;
-      const before = {}; let count = 0;
+      const items=has.map(k=>STORES[k][0]).join('、')||(restore.hcProfile?'家族基本資料':'字體設定');
+      if(!confirm('要用'+when+'備份，覆蓋以下資料嗎？無法復原。\n\n'+items+'\n\n也會還原家族共用的基本資料與字體設定')) return;
+      const before = {};
       try {
-        Object.keys(stores).forEach(k => {
-          const v = stores[k]; if(v === undefined || v === null) return;
-          if(k==='googleApiKey' && localStorage.getItem(k)) return; // 舊備份裡的金鑰不蓋掉現在用的
+        Object.keys(restore).forEach(k => {
+          const v = restore[k];
           before[k] = localStorage.getItem(k);
-          localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); count++;
+          localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
         });
       } catch(err) { // 存到一半空間不足：全部還原，不留半套
         Object.keys(before).forEach(k => { try{ localStorage.removeItem(k); }catch(e){} });
         Object.keys(before).forEach(k => { try{ if(before[k]!==null) localStorage.setItem(k, before[k]); }catch(e){} });
         no('儲存空間不足，匯入失敗'); return;
       }
-      toast('已還原 '+(has.length||1)+' 支 App 的資料，重新載入…', 'ok', 2000);
+      toast('已還原家族資料，重新載入…', 'ok', 2000);
       setTimeout(() => location.reload(), 900);
       if(onDone) onDone();
     };
@@ -221,9 +261,15 @@ const HC = (function () {
   (function applyInitTheme(){ const t=localStorage.getItem('hcTheme'); if(t==='dark'||t==='light') document.documentElement.setAttribute('data-theme',t); })();
 
   /* ---------- 大字體與長輩模式（長輩友善）---------- */
-  function setSeniorMode(on){
+  function _applySeniorMode(on){
     document.documentElement.classList.toggle('bigfont', !!on);
     document.documentElement.classList.toggle('simple', !!on);
+    const toggle=document.getElementById('hub-senior-toggle'), label=document.getElementById('hc-senior-txt');
+    if(toggle) toggle.checked=!!on;
+    if(label) label.textContent=on?'【大字開啟中】':'【標準字體】';
+  }
+  function setSeniorMode(on){
+    _applySeniorMode(on);
     localStorage.setItem('hf_senior_mode', on?'1':'0');
     localStorage.setItem('hcBigFont', on?'1':'0');
     localStorage.setItem('hs_simple', on?'1':'0');
@@ -241,10 +287,10 @@ const HC = (function () {
   function setBigFont(on){ setSeniorMode(on); }
   function bigFontOn(){ return isSeniorMode(); }
   (function initSenior(){
-    if(isSeniorMode()){
-      document.documentElement.classList.add('bigfont');
-      document.documentElement.classList.add('simple');
-    }
+    _applySeniorMode(isSeniorMode());
+    window.addEventListener('storage',e=>{
+      if(e.key===null || _fontKeys.includes(e.key)) _applySeniorMode(isSeniorMode());
+    });
   })();
 
   /* ---------- 音效輔助（Web Audio API）---------- */
@@ -331,6 +377,7 @@ const HC = (function () {
   function closeLayer(name){
     const i=_nav.layers.map(l=>l.name).lastIndexOf(name); if(i<0) return;
     const L=_nav.layers[i]; _nav.layers.splice(i,1);
+    if(_st.pending && !_nav.layers.length) setTimeout(_redrawPending,0);
     if(!L.pushed) return; // 還在排隊、沒寫進紀錄
     try{ if(history.state && history.state.hcLayer===name) _navBack(); }catch(e){}
   }
@@ -340,10 +387,11 @@ const HC = (function () {
     if(_nav.layers.length){
       const L=_nav.layers[_nav.layers.length-1]; let ok=true;
       try{ ok=(L.onBack? L.onBack() : true)!==false; }catch(err){}
-      if(ok){ const i=_nav.layers.indexOf(L); if(i>=0) _nav.layers.splice(i,1); } // onBack 內若已自行 closeLayer，這裡不重複移除
+      if(ok){ const i=_nav.layers.indexOf(L); if(i>=0) _nav.layers.splice(i,1); _redrawPending(); } // onBack 內若已自行 closeLayer，這裡不重複移除
       else { try{ history.pushState({hcPage:_navCur()||null, hcLayer:L.name}, ''); L.pushed=true; }catch(err){} }
       return;
     }
+    _redrawPending();
     const st=e.state||{}; const target=st.hcPage||_navHome();
     if(!target || target===_navCur()) return;
     _nav.restoring=true;
@@ -400,6 +448,7 @@ const HC = (function () {
     if(btn) btn.classList.add('active');
     else { const nb=document.querySelector('.nav-item[data-page="'+id+'"]'); if(nb) nb.classList.add('active'); }
     if(onShow) onShow(id);
+    else _redrawPending();
     window.scrollTo(0,0);
     _navNarrow();
   }
@@ -409,8 +458,11 @@ const HC = (function () {
 
   /* ---------- 計算：BMI / BMR / TDEE ---------- */
   function bmi(w,h){ if(!h||!w) return 0; return +(w/((h/100)**2)).toFixed(1); }
-  function bmiInfo(b){ if(b<=0)return{t:'—',c:'c-muted'}; if(b<18.5)return{t:'過輕',c:'c-amber'}; if(b<24)return{t:'正常',c:'c-green'}; if(b<27)return{t:'過重',c:'c-amber'}; return{t:'肥胖',c:'c-red'}; }
-  function bmr(sex,w,h,age){ return sex==='m'?(10*w)+(6.25*h)-(5*age)+5:(10*w)+(6.25*h)-(5*age)-161; }
+  function bmiInfo(b){ if(!Number.isFinite(b)||b<=0)return{t:'—',c:'c-muted'}; if(b<18.5)return{t:'過輕',c:'c-amber'}; if(b<24)return{t:'正常',c:'c-green'}; if(b<27)return{t:'過重',c:'c-amber'}; return{t:'肥胖',c:'c-red'}; }
+  function bmr(sex,w,h,age){
+    if((sex!=='m'&&sex!=='f') || numIn(w,0,Infinity)===null || numIn(h,0,Infinity)===null || numIn(age,0,Infinity)===null || w<=0 || h<=0) return NaN;
+    return sex==='m'?(10*w)+(6.25*h)-(5*age)+5:(10*w)+(6.25*h)-(5*age)-161;
+  }
 
   /* ---------- 常態分布 CDF → 百分位（兒童生長曲線用）---------- */
   function normalCdf(z){ // Abramowitz-Stegun 近似
@@ -561,11 +613,28 @@ const HC = (function () {
 
   /* ---------- 家族共用「基本資料」（同源共通：填一次，各 App 皆可讀）----------
      欄位：{name, sex:'m'|'f', birth:'YYYY-MM-DD', heightCm} */
-  function getProfile(){ try{ return JSON.parse(localStorage.getItem('hcProfile'))||{}; }catch(e){ return {}; } }
+  function _invalidProfileFields(p){
+    const bad=[];
+    if(p.name!=null && typeof p.name!=='string') bad.push('name');
+    if(p.sex!=null && !['','m','f'].includes(p.sex)) bad.push('sex');
+    if(p.birth!=null && p.birth!=='' && (!okDate(p.birth)||p.birth<'1900-01-01'||p.birth>todayStr())) bad.push('birth');
+    for(const [key,range] of [['heightCm','height'],['weightKg','weight'],['goalWeightKg','goalw']]){
+      const v=p[key], r=PROFILE_RANGE[range];
+      if(v!=null && v!=='' && numIn(v,r[0],r[1])===null) bad.push(key);
+    }
+    return bad;
+  }
+  function getProfile(){
+    try{
+      const p=_asObj(localStorage.getItem('hcProfile'))||{};
+      _invalidProfileFields(p).forEach(k=>delete p[k]);
+      return p;
+    }catch(e){ return {}; }
+  }
   // 只寫入「有意義」的值，避免 undefined/空字串把既有共用資料覆蓋掉
   // clear=true：使用者在表單上把欄位清空，就真的清掉（以前清空會顯示已儲存，重開又跑回來）
   function patchProfile(obj, clear){ const p=getProfile(); Object.keys(obj||{}).forEach(k=>{ const v=obj[k]; if(v!==undefined && v!==null && v!=='') p[k]=v; else if(clear) delete p[k]; });
-    try{ localStorage.setItem('hcProfile', JSON.stringify(p)); }catch(e){ toast('儲存空間不足，基本資料沒有存起來','warn',5000); _saveFail=true; setTimeout(()=>{ _saveFail=false; },0); } return p; }
+    try{ localStorage.setItem('hcProfile', JSON.stringify(p)); }catch(e){ toast('儲存空間不足，基本資料沒有存起來','warn',5000); _saveFail=true; setTimeout(()=>{ _saveFail=false; },0); return null; } return p; }
 
   /* ---------- 家族切換選單（浮鈕 + 底部選單 + 基本資料表）---------- */
   const FAMILY=[
@@ -584,13 +653,25 @@ const HC = (function () {
   let _deferredInstall=null;
   try{ window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); _deferredInstall=e; }); }catch(e){}
   function isInstalled(){ try{ return window.navigator.standalone===true || matchMedia('(display-mode: standalone)').matches; }catch(e){ return false; } }
-  function promptInstall(){
+  function promptInstall(guide){
     if(isInstalled()){ toast('已經安裝在桌面囉 🎉','ok'); return; }
-    if(_deferredInstall){ _deferredInstall.prompt(); const c=_deferredInstall; _deferredInstall=null; try{ c.userChoice.then(r=>{ if(r&&r.outcome==='accepted') toast('安裝完成！','ok'); }); }catch(e){} return; }
-    const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
-    toast(isIOS?'iPhone：用 Safari 底部「分享」鍵 →「加入主畫面」':'請用瀏覽器選單的「安裝應用程式／加到主畫面」','info',4800);
+    if(_deferredInstall){
+      const c=_deferredInstall; _deferredInstall=null;
+      try{
+        c.prompt();
+        c.userChoice.then(r=>{ if(r&&r.outcome==='accepted') toast('安裝完成！','ok'); },()=>promptInstall(guide));
+        return;
+      }catch(e){}
+    }
+    if(typeof guide==='function'){ guide(); return; }
+    const ua=navigator.userAgent;
+    const isIOS=/iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && 'ontouchend' in document);
+    const inApp=/fbav|fban|instagram|line\/|micromessenger/i.test(ua);
+    const tip=isIOS && inApp?'請用 Safari 開啟本頁，再點「分享」→「加入主畫面」':
+      isIOS?'iPhone：用 Safari 底部「分享」鍵 →「加入主畫面」':'請用瀏覽器選單的「安裝應用程式／加到主畫面」';
+    toast(tip,'info',4800);
   }
-  // 醒目安裝橫幅：在瀏覽器開啟、還沒安裝時自動跳出。Android＝一鍵安裝；iPhone＝指引「分享→加入主畫面」
+  // 按下安裝後，有原生提示就開啟，否則顯示安裝方式
   function _ibHide(slug){ try{ sessionStorage.setItem('hcIB_'+(slug||''),'x'); }catch(e){} const b=document.getElementById('hc-ib'); if(b) b.remove(); }
   function installBar(slug, appName){
     try{
@@ -598,26 +679,10 @@ const HC = (function () {
       const urge=/[?&]install=1/.test(location.search);            // 從 HUB「安裝」進來 → 強調脈動＋忽略先前關閉
       if(!urge && sessionStorage.getItem('hcIB_'+(slug||''))==='x') return; // 這次瀏覽已被關掉
       if(urge){ try{ history.replaceState(history.state,'',location.pathname); }catch(e){} } // 清掉網址上的 ?install=1
-      const ua=navigator.userAgent;
-      const isIOS=/iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && 'ontouchend' in document);
-      const inApp=/fbav|fban|instagram|line\/|micromessenger/i.test(ua); // 社群內建瀏覽器：iOS 無法加主畫面
-      const nm=appName||'這支 App';
       const bar=document.createElement('div'); bar.className='hc-ib'+(urge?' urge':''); bar.id='hc-ib';
       const x='<button class="hc-ib-x" aria-label="關閉" onclick="HC._ibHide(\''+slug+'\')">×</button>';
-      function render(){
-        if(_deferredInstall){
-          bar.innerHTML='<span class="hc-ib-t"><i class="ti ti-device-mobile-down"></i> 安裝「'+nm+'」到桌面</span>'
-            +'<button class="hc-ib-go" onclick="HC.promptInstall()">安裝</button>'+x;
-        } else if(isIOS && !inApp){
-          bar.innerHTML='<span class="hc-ib-t"><i class="ti ti-device-mobile"></i> 把「'+nm+'」加到主畫面：點畫面下方 <b>分享</b> →「<b>加入主畫面</b>」</span>'+x;
-        } else if(isIOS && inApp){
-          bar.innerHTML='<span class="hc-ib-t"><i class="ti ti-external-link"></i> 請改用 <b>Safari</b> 開啟本頁，才能加到主畫面</span>'+x;
-        } else {
-          bar.innerHTML='<span class="hc-ib-t"><i class="ti ti-device-mobile-down"></i> 安裝「'+nm+'」：瀏覽器選單 →「安裝應用程式」</span>'
-            +'<button class="hc-ib-go" onclick="HC.promptInstall()">安裝</button>'+x;
-        }
-      }
-      render();
+      bar.innerHTML='<span class="hc-ib-t"><i class="ti ti-device-mobile-down"></i> 安裝到手機桌面</span>'
+        +'<button class="hc-ib-go" onclick="HC.promptInstall()">安裝</button>'+x;
       // 2026-10-13 UI/UX 評比：固定在底部的橫幅（疊在底部導覽上）會蓋住表單的儲存鈕、喝水的「其他量／復原」（202/203/205 誤觸分頁）。
       // 改成：一般情況＝放在首頁內容最後面的一張卡（不蓋任何東西）；只有從 HUB 按「安裝」進來（urge）才固定在底部，
       // 且只在首頁、沒有在輸入時出現（CSS：body.hc-not-home／body.hc-typing），頁面底部另留空間。
@@ -632,8 +697,6 @@ const HC = (function () {
         const isField=t=>t && t.matches && t.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select');
         document.addEventListener('focusin', e=>{ if(isField(e.target)) document.body.classList.add('hc-typing'); });
         document.addEventListener('focusout', e=>{ if(isField(e.target)) document.body.classList.remove('hc-typing'); }); }
-      // Android 的 beforeinstallprompt 可能稍晚才觸發 → 一到就把橫幅升級成一鍵安裝按鈕
-      window.addEventListener('beforeinstallprompt', ()=>{ setTimeout(render,60); });
       window.addEventListener('appinstalled', ()=>{ _ibHide(slug); try{ toast('安裝完成！','ok'); }catch(e){} });
     }catch(e){}
   }
@@ -644,12 +707,28 @@ const HC = (function () {
   function applyAccent(slug){ const k=localStorage.getItem(_accentKey(slug)); const a=ACCENTS.find(x=>x.k===k); const r=document.documentElement.style;
     if(a&&a.c){ r.setProperty('--brand',a.c); r.setProperty('--brand-bg','var('+a.bg+')'); } else { r.removeProperty('--brand'); r.removeProperty('--brand-bg'); } }
   function setAccent(slug,k){ localStorage.setItem(_accentKey(slug),k); applyAccent(slug); document.querySelectorAll('.fam-swatch').forEach(s=>s.classList.toggle('on', s.dataset.k===k)); toast('已套用配色','ok',1400); }
-  function _famSexSet(s){ _famSex=s; const m=document.getElementById('fam-m'),f=document.getElementById('fam-f'); if(m)m.classList.toggle('on',s==='m'); if(f)f.classList.toggle('on',s==='f'); }
+  function _famSexSet(s){ _famSex=s; const m=document.getElementById('fam-m'),f=document.getElementById('fam-f');
+    if(m){ m.classList.toggle('on',s==='m'); m.setAttribute('aria-pressed',s==='m'); }
+    if(f){ f.classList.toggle('on',s==='f'); f.setAttribute('aria-pressed',s==='f'); } }
   function _famSexTap(s){ _famSexSet(_famSex===s?'':s); } // 再點一次＝取消
   // 開啟選單時把所有欄位刷新成最新的共用資料（避免顯示/回寫到過時值）
+  let _famSnapshot;
+  function profileForm(prefix, sex){
+    const g=id=>document.getElementById(prefix+id).value;
+    return {name:g('name').trim()||undefined, sex:sex||undefined, birth:g('birth')||undefined,
+      heightCm:parseFloat(g('height'))||undefined, weightKg:parseFloat(g('weight'))||undefined, goalWeightKg:parseFloat(g('goalw'))||undefined};
+  }
+  function profileChanges(snapshot, values){
+    const changes={};
+    Object.keys(values).forEach(k=>{ if(values[k]!==snapshot[k]) changes[k]=values[k]; });
+    return changes;
+  }
   function _famRefresh(){ const p=getProfile(); const g=id=>document.getElementById(id);
     if(g('fam-name')) g('fam-name').value=p.name||''; if(g('fam-birth')) g('fam-birth').value=p.birth||''; if(g('fam-height')) g('fam-height').value=p.heightCm||'';
-    if(g('fam-weight')) g('fam-weight').value=p.weightKg||''; if(g('fam-goalw')) g('fam-goalw').value=p.goalWeightKg||''; _famSexSet(p.sex||''); }
+    if(g('fam-weight')) g('fam-weight').value=p.weightKg||''; if(g('fam-goalw')) g('fam-goalw').value=p.goalWeightKg||''; _famSexSet(p.sex||'');
+    ['birth','height','weight','goalw'].forEach(k=>fieldError(g('fam-'+k),''));
+    _famSnapshot=profileForm('fam-',_famSex);
+  }
   /* 2026-10-13 家族基本資料範圍檢查（評比 200：身高 9999 照樣「已儲存」並帶入其他 App）。
      ids＝{height,weight,goalw,birth} 各欄位的 input id；不合理就在欄位下方顯示紅字並回傳 false（不存）。 */
   const PROFILE_RANGE={height:[50,250,'身高請填 50～250 cm'],weight:[2,300,'體重請填 2～300 kg'],goalw:[2,300,'目標體重請填 2～300 kg']};
@@ -662,23 +741,23 @@ const HC = (function () {
   function checkProfileFields(ids){
     let bad=null; const g=id=>id?document.getElementById(id):null;
     Object.keys(PROFILE_RANGE).forEach(k=>{ const el=g(ids[k]); if(!el) return; const raw=String(el.value||'').trim(); const r=PROFILE_RANGE[k];
-      const v=parseFloat(raw); const err=raw!=='' && (!isFinite(v) || v<r[0] || v>r[1]) ? r[2] : '';
+      const v=parseFloat(raw); const err=el.validity.badInput?'請把數字填完整':raw!=='' && (!isFinite(v) || v<r[0] || v>r[1]) ? r[2] : '';
       fieldError(el, err); if(err && !bad) bad=el; });
     const b=g(ids.birth); if(b){ const v=b.value; let err='';
-      if(v){ const d=new Date(v); if(isNaN(d) || v>todayStr()) err='生日不能晚於今天'; else if(d.getFullYear()<1900) err='生日年份請確認（1900 年以後）'; }
+      if(b.validity.badInput || (v && !okDate(v))) err='請把生日填完整';
+      else if(v>todayStr()) err='生日不能晚於今天'; else if(v && v<'1900-01-01') err='生日年份請確認（1900 年以後）';
       fieldError(b, err); if(err && !bad) bad=b; }
-    if(bad){ try{ bad.scrollIntoView({block:'center'}); bad.focus(); }catch(e){} toast('有欄位超出合理範圍，請看紅字說明','warn',3000); return false; }
+    if(bad){ try{ bad.scrollIntoView({block:'center'}); bad.focus(); }catch(e){} toast('請確認紅字標示的欄位，填完整後再儲存','warn',3000); return false; }
     return true;
   }
   function _famSaveProfile(){
-    const g=id=>document.getElementById(id);
     if(!checkProfileFields({height:'fam-height',weight:'fam-weight',goalw:'fam-goalw',birth:'fam-birth'})) return;
     const was=getProfile();
-    const now=patchProfile({ name:(g('fam-name').value||'').trim(), sex:_famSex||undefined,
-      birth:g('fam-birth').value||undefined, heightCm:parseFloat(g('fam-height').value)||undefined,
-      weightKg:parseFloat(g('fam-weight').value)||undefined, goalWeightKg:parseFloat(g('fam-goalw').value)||undefined }, true);
+    const changes=profileChanges(_famSnapshot||{},profileForm('fam-',_famSex));
+    const now=patchProfile(changes,true);
+    if(!now) return;
     // changed／cleared 告訴各 App 到底動了哪幾欄，沒動的不要跟著改
-    const ks=['name','sex','birth','heightCm','weightKg','goalWeightKg'];
+    const ks=Object.keys(changes);
     try{ window.dispatchEvent(new CustomEvent('hcProfileChange',{detail:{ changed:ks.filter(k=>now[k]!==undefined&&now[k]!==was[k]), cleared:ks.filter(k=>now[k]===undefined&&was[k]!==undefined) }})); }catch(e){}
     toast('已儲存家族基本資料，支援的 App 會自動帶入','ok',2600);
     _famClose();
@@ -696,8 +775,8 @@ const HC = (function () {
         if(el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')) return;
         if(el.id && document.querySelector('label[for="'+el.id+'"]')) return;
         if(el.closest('label') && el.closest('label').textContent.trim()) return;
-        let t=el.getAttribute('placeholder')||el.title||'';
-        if(!t){ const f=el.closest('.field'); const lb=f&&f.querySelector('label'); if(lb) t=lb.textContent; }
+        const f=el.closest('.field'); const lb=f&&f.querySelector('label');
+        let t=(lb&&lb.textContent.trim())||el.getAttribute('placeholder')||el.title||'';
         if(!t){ let pv=el.previousElementSibling; if(pv) t=pv.textContent; }
         if(!t && el.type==='file') t='選擇檔案';
         if(!t && el.type==='checkbox') t='勾選';
@@ -800,10 +879,10 @@ const HC = (function () {
       '<button class="btn btn-primary btn-block" onclick="HC.promptInstall()"><i class="ti ti-device-mobile-down"></i>安裝這支 App 到桌面</button>'+
       '<div class="note note-brand" style="margin:8px 0 14px;font-size:12px"><i class="ti ti-info-circle"></i><span><b>各 App 可各自安裝。</b>Android：點上方按鈕（或瀏覽器選單「安裝應用程式」）。iPhone：用 Safari 底部「分享」→「加入主畫面」。裝好後桌面會出現這支 App 專屬圖示。</span></div>'+
       '<div class="fam-divider">偏好與備份</div>'+
-      '<button class="btn btn-secondary btn-block" id="hc-senior-btn" style="min-height:50px;font-size:16px;margin-bottom:8px" onclick="HC.toggleSeniorMode();document.getElementById(\'hc-senior-txt\').textContent=HC.isSeniorMode()?\'【大字開啟中】\':\'【標準字體】\';"><i class="ti ti-typography"></i>長輩大字模式：<span id="hc-senior-txt">'+(isSeniorMode()?'【大字開啟中】':'【標準字體】')+'</span></button>'+
+      '<button class="btn btn-secondary btn-block" id="hc-senior-btn" style="min-height:50px;font-size:16px;margin-bottom:8px" onclick="HC.toggleSeniorMode()"><i class="ti ti-typography"></i>長輩大字模式：<span id="hc-senior-txt">'+(isSeniorMode()?'【大字開啟中】':'【標準字體】')+'</span></button>'+
       '<div class="field-row two" style="margin-bottom:12px">'+
         '<button class="btn btn-outline" style="min-height:44px;font-size:13px" onclick="HC.exportAllFamilyData()"><i class="ti ti-download"></i>備份全家族</button>'+
-        '<label class="btn btn-outline" style="min-height:44px;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="ti ti-upload"></i>還原備份<input type="file" accept=".json" style="display:none" onchange="if(this.files[0])HC.importAllFamilyData(this.files[0]);this.value=\'\'"></label>'+
+        '<button type="button" class="btn btn-outline" style="min-height:44px;font-size:13px" onclick="document.getElementById(\'fam-import-file\').click()"><i class="ti ti-upload"></i>還原備份</button><input id="fam-import-file" type="file" accept=".json" style="display:none" onchange="if(this.files[0])HC.importAllFamilyData(this.files[0]);this.value=\'\'">'+
       '</div>'+
       '<div class="fam-divider">前往</div>'+
       homeRow+
@@ -812,16 +891,16 @@ const HC = (function () {
       swatches+
       '<div class="fam-basic" style="margin-top:14px">'+
         '<div class="fam-divider">家族基本資料（填一次，支援的 App 共用）</div>'+
-        '<div class="field"><label>稱呼</label><input id="fam-name" type="text" value="'+_famEsc(p.name)+'" placeholder="例如：王先生"></div>'+
-        '<div class="field"><label>生理性別</label><div class="pick-grid two"><button type="button" class="pick-btn" id="fam-m" onclick="HC._famSexTap(\'m\')">男</button><button type="button" class="pick-btn" id="fam-f" onclick="HC._famSexTap(\'f\')">女</button></div></div>'+
-        '<div class="field-row two"><div class="field"><label>生日</label><input id="fam-birth" type="date" value="'+_famEsc(p.birth)+'"></div>'+
-        '<div class="field"><label>身高 cm</label><input id="fam-height" type="number" inputmode="decimal" value="'+_famEsc(p.heightCm)+'" placeholder="170"></div></div>'+
-        '<div class="field-row two"><div class="field"><label>目前體重 kg</label><input id="fam-weight" type="number" inputmode="decimal" value="'+_famEsc(p.weightKg)+'" placeholder="65"></div>'+
-        '<div class="field"><label>目標體重 kg</label><input id="fam-goalw" type="number" inputmode="decimal" value="'+_famEsc(p.goalWeightKg)+'" placeholder="選填"></div></div>'+
+        '<div class="field"><label for="fam-name">稱呼</label><input id="fam-name" type="text" value="'+_famEsc(p.name)+'" placeholder="例如：王先生"></div>'+
+        '<div class="field"><label id="fam-sex-label">生理性別</label><div class="pick-grid two" role="group" aria-labelledby="fam-sex-label"><button type="button" class="pick-btn" id="fam-m" aria-pressed="false" onclick="HC._famSexTap(\'m\')">男</button><button type="button" class="pick-btn" id="fam-f" aria-pressed="false" onclick="HC._famSexTap(\'f\')">女</button></div></div>'+
+        '<div class="field-row two"><div class="field"><label for="fam-birth">生日</label><input id="fam-birth" type="date" value="'+_famEsc(p.birth)+'"></div>'+
+        '<div class="field"><label for="fam-height">身高 cm</label><input id="fam-height" type="number" inputmode="decimal" value="'+_famEsc(p.heightCm)+'" placeholder="170"></div></div>'+
+        '<div class="field-row two"><div class="field"><label for="fam-weight">目前體重 kg</label><input id="fam-weight" type="number" inputmode="decimal" value="'+_famEsc(p.weightKg)+'" placeholder="65"></div>'+
+        '<div class="field"><label for="fam-goalw">目標體重 kg</label><input id="fam-goalw" type="number" inputmode="decimal" value="'+_famEsc(p.goalWeightKg)+'" placeholder="選填"></div></div>'+
         '<button class="btn btn-primary btn-block" onclick="HC._famSaveProfile()"><i class="ti ti-check"></i>儲存基本資料</button>'+
       '</div>'+
-      '<footer class="rl-signature"><div class="rl-sig-row"><svg class="rl-sig-glyph" width="56" height="56" viewBox="0 0 64 64" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.6"><path d="M0 54 L8 48 L14 51 L22 38 L26 42 L36 14 L46 34 L61 44" stroke="currentColor"/><path d="M31.3 27.2 L36 14 L38.7 19.4" stroke="#DE9A45"/></svg><span class="rl-sig-rule"></span><p class="rl-sig-quote">人生走稜，<br>高低都是風景。</p></div><p class="rl-sig-by">Ridgeline · by Lucas</p><p class="fam-credits">© 2026 版權所有，保留一切權利 · 圖示 Tabler · 圖表 Chart.js · 生長標準 WHO · 時程 衛福部</p><details class="disc-fold"><summary>⚠ 使用前須知</summary><div class="disc-fold-body">免責：本 App 內容與提醒僅供健康參考，不能取代醫師診斷；身體不適請就醫。</div></details></footer>'+
-      '<div class="fam-close" role="button" tabindex="0" onclick="HC._famClose()">關閉</div>'+
+      '<footer class="rl-signature"><div class="rl-sig-row"><svg class="rl-sig-glyph" width="56" height="56" viewBox="0 0 64 64" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.6"><path d="M0 54 L8 48 L14 51 L22 38 L26 42 L36 14 L46 34 L61 44" stroke="currentColor"/><path d="M31.3 27.2 L36 14 L38.7 19.4" stroke="#DE9A45"/></svg><span class="rl-sig-rule"></span><p class="rl-sig-quote">人生走稜，<br>高低都是風景。</p></div><p class="rl-sig-by">Ridgeline · by Lucas</p><p class="fam-credits">© 2026 Lucas・免費參考使用 · 圖示 Tabler · 圖表 Chart.js · 生長標準 WHO · 時程 衛福部</p><details class="disc-fold"><summary>⚠ 使用前須知</summary><div class="disc-fold-body">免責：本 App 內容與提醒僅供健康參考，不能取代醫師診斷；身體不適請就醫。</div></details></footer>'+
+      '<button type="button" class="fam-close" onclick="HC._famClose()">關閉</button>'+
       '</div>';
     fab.onclick=()=>{ ov.classList.add('show'); _famRefresh(); openLayer('fam', ()=>{ ov.classList.remove('show'); }, {isOpen:()=>ov.classList.contains('show')}); };
     ov.addEventListener('click',e=>{ if(e.target===ov) _famClose(); });
@@ -847,7 +926,7 @@ const HC = (function () {
            bmi, bmiInfo, bmr, normalCdf, zToPercentile,
            getApiKey, saveApiKey, clearApiKey, isOffline, setOffline, callAI,
            buildICS, downloadICS, canNotify, notifyPermission, requestNotify, notify, notifyStatusHtml, _notifyBtn,
-           getProfile, patchProfile, familyMenu, welcome, welcomeInline, _famSexSet, _famSexTap, _famSaveProfile, _famClose, checkProfileFields, fieldError,
+           getProfile, patchProfile, profileForm, profileChanges, familyMenu, welcome, welcomeInline, _famSexSet, _famSexTap, _famSaveProfile, _famClose, checkProfileFields, fieldError,
            navSetup, navTrack, openLayer, closeLayer, layerFns,
            promptInstall, isInstalled, installBar, _ibHide, applyAccent, setAccent,
            registerSW, lineChart };

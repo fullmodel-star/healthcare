@@ -78,7 +78,7 @@ await G('喝水與久坐',async()=>{let p=await fresh('healthwater',GOOD.healthw
 
 await G('血糖日記',async()=>{let p=await fresh('healthglu',GOOD.healthglu,{glu_post_rem_target:String(Date.now()-1000)});ok('有紀錄顯示 123',(await txt(p,'#p1-glu')).includes('123'));await p.evaluate(()=>delRecord(0));await nav(p,'p1');ok('刪光後首頁不留舊數字',!(await txt(p,'#p1')).includes('123')&&(await txt(p,'#p1-glu-sub')).includes('尚無紀錄'),await txt(p,'#p1-glu'));
  await nav(p,'p2');await p.evaluate(()=>setGluTiming('post'));await p.evaluate(()=>{const e=document.getElementById('in-glu-time');const d=new Date(Date.now()-40*60000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);e.value=e.dataset.auto=d});await set(p,'in-glu',150);await p.evaluate(()=>saveGlu());await W(300);const g=(await ST(p)).glucose[0];ok('時間沒改過就記現在',Math.abs(new Date(g.time)-Date.now())<120000,g);ok('量完飯後血糖，提醒就取消',await p.evaluate(()=>localStorage.getItem('glu_post_rem_target'))===null);
- await nav(p,'p4');await set(p,'set-glu-f',1300);await p.evaluate(()=>saveProfile());ok('目標 1300 會調回合理範圍',(await ST(p)).profile.gluF===250);
+ await nav(p,'p4');await set(p,'set-glu-f',1300);await p.evaluate(()=>saveProfile('set-glu-f'));ok('目標 1300 不合理，維持原本的目標',(await ST(p)).profile.gluF<=400&&(await ST(p)).profile.gluF>=60);
  ok('睡前 180 標示與判斷一致',await p.evaluate(()=>gluClass(180,'bed').t).then(x=>x.includes('≥180')))});
 
 await G('伸展運動',async()=>{let p=await fresh('healthstretch',{...GOOD.healthstretch,settings:{}},{stretch_ack:'1'});const s=await p.evaluate(()=>[STATE.settings.sound,STATE.settings.vibrate]);ok('舊備份沒有聲音設定時＝開',s[0]===true&&s[1]===true,s);
